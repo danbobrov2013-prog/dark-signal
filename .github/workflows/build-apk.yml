@@ -22,15 +22,18 @@ jobs:
         run: |
           GODOT_VER="4.7.2"
           GODOT_TAG="4.7.2-stable"
+          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VER}.stable"
+
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_linux.x86_64.zip" -O godot.zip
           unzip -q godot.zip
           mv Godot_v${GODOT_VER}-stable_linux.x86_64 /usr/local/bin/godot
           chmod +x /usr/local/bin/godot
 
           wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_export_templates.tpz" -O templates.tpz
-          mkdir -p ~/.local/share/godot/templates/${GODOT_VER}.stable
+          mkdir -p "$TPL_DIR" tmp_tpl
           unzip -q templates.tpz -d tmp_tpl
-          mv tmp_tpl/templates/* ~/.local/share/godot/templates/${GODOT_VER}.stable/
+          find tmp_tpl -type f -exec cp -f {} "$TPL_DIR/" \;
+          ls -la "$TPL_DIR"
           rm -rf godot.zip templates.tpz tmp_tpl
 
       - name: Accept SDK licenses & build APK
