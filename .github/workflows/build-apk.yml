@@ -1,1 +1,106 @@
+name: Build Godot 4 Android APK
 
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main", "master" ]
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout project
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Godot 4.7.2 & Export Templates
+        run: |
+          GODOT_VER="4.7.2"
+          GODOT_TAG="4.7.2-stable"
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_linux.x86_64.zip" -O godot.zip
+          unzip -q godot.zip
+          mv Godot_v${GODOT_VER}-stable_linux.x86_64 /usr/local/bin/godot
+          chmod +x /usr/local/bin/godot
+
+          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_export_templates.tpz" -O templates.tpz
+          mkdir -p ~/.local/share/godot/templates/${GODOT_VER}.stable
+          unzip -q templates.tpz -d tmp_tpl
+          mv tmp_tpl/templates/* ~/.local/share/godot/templates/${GODOT_VER}.stable/
+          rm -rf godot.zip templates.tpz tmp_tpl
+
+      - name: Configure Android SDK path & Debug Keystore
+        run: |
+          mkdir -p ~/.android
+          keytool -genkeypair -v \
+            -keystore ~/.android/debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=Android Debug,O=Android,C=US" \
+            -storepass android \
+            -keypass android
+
+          mkdir -p build
+          cat << 'EOF' > export_presets.cfg
+          [preset.0]
+
+          name="Android"
+          platform="Android"
+          runnable=true
+          dedicated_server=false
+          custom_features=""
+          export_filter="all_resources"
+          include_filter=""
+          exclude_filter=""
+          export_path="build/dark_signal.apk"
+          encryption_include_filters=""
+          encryption_exclude_filters=""
+          encrypt_pck=false
+          encrypt_directory=false
+
+          [preset.0.options]
+
+          custom_template/debug=""
+          custom_template/release=""
+          gradlew_use_gradle_wrapper=true
+          gradle_build/use_gradle_build=false
+          package/unique_name="com.example.darksignal"
+          package/name="DARK SIGNAL"
+          package/signed=true
+          package/app_category=0
+          package/retain_data_on_uninstall=false
+          package/exclude_from_recents=false
+          package/show_in_app_launcher=true
+          version/code=1
+          version/name="3.3.0"
+          architectures/arm64-v8a=true
+          architectures/armeabi-v7a=false
+          architectures/x86_64=false
+          architectures/x86=false
+          screen/orientation=1
+          screen/immersive_mode=true
+          screen/support_small=true
+          screen/support_normal=true
+          screen/support_large=true
+          screen/support_xlarge=true
+          xr_features/xr_mode=0
+          permissions/internet=false
+          EOF
+
+          godot --headless --path . --editor --quit || true
+          godot --headless --path . --export-debug "Android" build/dark_signal.apk
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: dark-signal-android-apk
+          path: build/dark_signal.apk
