@@ -12,9 +12,15 @@ const SAVE_PATH: String = "user://save.cfg"
 const GAME_VERSION: String = "1.0"
 const SLOT_NAMES: Array[String] = ["Шприц", "Аптечка", "EMP", "Батарея", "Флэр"]
 const SLOT_SHORT: Array[String] = ["ШПРИЦ", "АПТЕЧКА", "EMP", "БАТАРЕЯ", "ФЛЭР"]
+const SLOT_DESCS: Array[String] = [
+	"+28 HP и +45 выносливости",
+	"+55 HP и остановка крови",
+	"Оглушает врагов рядом на 4.5 сек",
+	"Заряжает фонарь до 100%",
+	"Отвлекает врагов шумом в точку броска"
+]
 const VIEW_CONE_COS: float = 0.62
 
-# ---- Подключение готовых моделей .glb/.gltf ----
 const EXTERNAL_MODELS: Dictionary = {
 	"guard": "",
 	"roofer": "",
@@ -79,7 +85,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.RARE,
 		"price": 0,
-		"desc": "Высотный руфер-диггер: проработанное лицо (подбородок, уши, нос, глаза и веки), выраженная талия, ноги со стопами, обвязка и трос.",
+		"desc": "Высотный руфер-диггер с обвязкой, тросом и налобным светом.",
 		"skin_tone": Color(0.76, 0.56, 0.43),
 		"body_color": Color(0.16, 0.22, 0.28),
 		"accent_color": Color(0.92, 0.48, 0.12),
@@ -92,7 +98,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.COMMON,
 		"price": 90,
-		"desc": "Тёмный штормовой комплект диггера с респиратором, ручным фонарём и налобным светом.",
+		"desc": "Штормовой комплект диггера с респиратором и налобным светом.",
 		"skin_tone": Color(0.72, 0.52, 0.40),
 		"body_color": Color(0.22, 0.25, 0.22),
 		"accent_color": Color(0.76, 0.54, 0.16),
@@ -106,7 +112,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.RARE,
 		"price": 160,
-		"desc": "Зимний высотный комплект в ушанке с фактурой снежного камуфляжа.",
+		"desc": "Зимний высотный комплект в ушанке.",
 		"skin_tone": Color(0.82, 0.64, 0.52),
 		"body_color": Color(0.80, 0.85, 0.90),
 		"accent_color": Color(0.24, 0.36, 0.50),
@@ -119,7 +125,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.EPIC,
 		"price": 260,
-		"desc": "Праздничная форма руфера-диггера с отделкой и мехом.",
+		"desc": "Праздничная форма руфера-диггера.",
 		"skin_tone": Color(0.78, 0.59, 0.46),
 		"body_color": Color(0.78, 0.10, 0.14),
 		"accent_color": Color(0.95, 0.95, 0.97),
@@ -133,7 +139,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.LEGENDARY,
 		"price": 450,
-		"desc": "Тактический шлем с визором, усиленной броней и детальной фактурой.",
+		"desc": "Тактический шлем с визором и усиленной бронёй.",
 		"skin_tone": Color(0.69, 0.50, 0.38),
 		"body_color": Color(0.11, 0.13, 0.17),
 		"accent_color": Color(0.96, 0.70, 0.14),
@@ -159,7 +165,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "guard",
 		"rarity": Rarity.RARE,
 		"price": 0,
-		"desc": "Ночной патруль охраны: фонарь с лучом, тревожный маячок, детальное лицо, бронежилет, светоотражающие полосы и дубинка.",
+		"desc": "Патруль охраны с фонарём, тревожным маячком и дубинкой.",
 		"skin_tone": Color(0.74, 0.55, 0.42),
 		"body_color": Color(0.12, 0.16, 0.23),
 		"accent_color": Color(0.88, 0.66, 0.14),
@@ -172,7 +178,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "guard",
 		"rarity": Rarity.EPIC,
 		"price": 220,
-		"desc": "Тяжёлый охранник комплекса с забралом, наплечниками, лучом фонаря и тревожным маячком.",
+		"desc": "Тяжёлый охранник комплекса с забралом и маячком.",
 		"skin_tone": Color(0.70, 0.51, 0.39),
 		"body_color": Color(0.08, 0.10, 0.15),
 		"accent_color": Color(0.95, 0.45, 0.12),
@@ -185,7 +191,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "monster",
 		"rarity": Rarity.COMMON,
 		"price": 0,
-		"desc": "Хищник с хитиновыми рёбрами, шипами позвоночника, пастью, клыками и длинными когтями.",
+		"desc": "Хищник с рёбрами, шипами, клыками и когтями.",
 		"skin_tone": Color(0.15, 0.10, 0.12),
 		"body_color": Color(0.15, 0.10, 0.12),
 		"accent_color": Color(0.48, 0.08, 0.09),
@@ -198,7 +204,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "monster",
 		"rarity": Rarity.EPIC,
 		"price": 300,
-		"desc": "Рогатый ночной хищник с ледяной фактурой, рёбрами, клыками и когтями.",
+		"desc": "Рогатый ночной хищник с ледяной фактурой.",
 		"skin_tone": Color(0.40, 0.62, 0.78),
 		"body_color": Color(0.40, 0.62, 0.78),
 		"accent_color": Color(0.84, 0.94, 0.99),
@@ -211,7 +217,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "monster",
 		"rarity": Rarity.LEGENDARY,
 		"price": 500,
-		"desc": "Древний охотник с рогами, оскалом и багрово-фиолетовыми глазами.",
+		"desc": "Древний охотник с рогами и багрово-фиолетовыми глазами.",
 		"skin_tone": Color(0.08, 0.04, 0.10),
 		"body_color": Color(0.08, 0.04, 0.10),
 		"accent_color": Color(0.78, 0.14, 0.88),
@@ -227,7 +233,7 @@ const ENEMY_SKINS: Dictionary = {
 		"category": "enemy",
 		"rarity": Rarity.EPIC,
 		"price": 0,
-		"desc": "Высотный охотник: ползёт во тьме, прячется от луча, срывается на шум и прыгает.",
+		"desc": "Высотный охотник: замирает от луча, срывается на шум и прыгает.",
 		"skin_tone": Color(0.60, 0.46, 0.40),
 		"body_color": Color(0.09, 0.10, 0.13),
 		"accent_color": Color(0.86, 0.34, 0.08),
@@ -241,7 +247,7 @@ const ENEMY_SKINS: Dictionary = {
 		"category": "enemy",
 		"rarity": Rarity.EPIC,
 		"price": 0,
-		"desc": "Подземный исследователь: респиратор, налобный и ручной фонарь. Осторожен, боится яркого света.",
+		"desc": "Подземный исследователь с фонарём, отступает от яркого света.",
 		"skin_tone": Color(0.58, 0.45, 0.38),
 		"body_color": Color(0.17, 0.16, 0.11),
 		"accent_color": Color(0.82, 0.58, 0.14),
@@ -250,21 +256,6 @@ const ENEMY_SKINS: Dictionary = {
 		"style": "digger"
 	}
 }
-
-const NEWS_ITEMS: Array[Dictionary] = [
-	{
-		"version": "Версия 1.0",
-		"date": "29.11.2026",
-		"title": "Релиз 1.0: исправил видимость карт и добавил 10 новых функций",
-		"body": "Я переработал освещение и туман на всех картах, чтобы локации и объекты всегда читались чётко. Я добавил тактический рывок, пульс-сканер с азимутом, второе дыхание при критическом HP, систему рангов S-C, динамические импульсы среды, индикатор угрозы, быстрый цикл слотов и статистику вылазок."
-	},
-	{
-		"version": "Версия 0.9",
-		"date": "28.11.2026",
-		"title": "Я собрал модели Охранника, Руфера и Диггера + 3D-меню",
-		"body": "Я сделал процедурные 3D-риги с детализацией, фонарями и поведением под лучом света и шум, а также добавил 3D-предпросмотр и примерку скинов в меню."
-	}
-]
 
 const ACHIEVEMENTS_DEF: Array[Dictionary] = [
 	{"id": "first_escape", "title": "Первый выход", "desc": "Успешно эвакуируйтесь из комплекса.", "reward": 60, "target": 1},
@@ -297,8 +288,6 @@ class MonsterUnit extends CharacterBody3D:
 	var last_known: Vector3 = Vector3.ZERO
 	var has_last_known: bool = false
 	var search_timer: float = 0.0
-	var pause_timer: float = 0.0
-	var pause_yaw: float = 0.0
 	var freeze_timer: float = 0.0
 	var freeze_cd: float = 0.0
 	var retreat_timer: float = 0.0
@@ -307,7 +296,6 @@ class MonsterUnit extends CharacterBody3D:
 	var alarm_timer: float = 0.0
 	var stuck_timer: float = 0.0
 	var last_pos: Vector3 = Vector3.ZERO
-	var pose: String = ""
 	var lit_by_player: bool = false
 
 	var stun_timer: float = 0.0
@@ -497,7 +485,6 @@ var show_hints: bool = true
 var show_bottom_hotbar: bool = true
 var smart_light_saver: bool = true
 var auto_rotate_preview: bool = true
-var quiet_step_mode: bool = false
 var music_enabled: bool = true
 var sfx_enabled: bool = true
 var upgrades: Dictionary = {"flash": 1, "battery": 1, "stealth": 1}
@@ -547,11 +534,6 @@ var run_time: float = 0.0
 var status_timer: float = 0.0
 var status_message: String = ""
 var flashlight_on: bool = true
-var beacon_flash_timer: float = 0.0
-var dash_timer: float = 0.0
-var dash_cooldown: float = 0.0
-var pulse_timer: float = 0.0
-var second_wind_available: bool = true
 var hiding: bool = false
 var hide_timer: float = 0.0
 var hide_anchor_pos: Vector3 = Vector3.ZERO
@@ -565,11 +547,11 @@ var blood_alpha: float = 0.0
 var camera_shake: float = 0.0
 var event_timer: float = 20.0
 var blackout_timer: float = 0.0
-var scan_cooldown: float = 0.0
 
 var move_axis: Vector2 = Vector2.ZERO
 var sprint_pressed: bool = false
 var crouch_pressed: bool = false
+var is_sprinting_now: bool = false
 var move_touch_id: int = -1
 var look_touch_id: int = -1
 var move_origin: Vector2 = Vector2.ZERO
@@ -597,19 +579,18 @@ var joystick_knob: ColorRect
 var action_hide: Button
 var action_flash: Button
 var action_emp: Button
-var action_scan: Button
 var action_pickup: Button
-var action_quick_heal: Button
-var action_find_locker: Button
-var action_quiet: Button
-var action_beacon: Button
-var action_dash: Button
-var action_cycle_slot: Button
+var action_sprint: Button
 var action_inv: Button
 var action_pause: Button
 var pause_panel: PanelContainer
 var inventory_panel: PanelContainer
 var end_panel: PanelContainer
+var inv_preview_world: Node3D
+var inv_preview_anchor: Node3D
+var inv_preview_rig: Node3D
+var inv_preview_cam: Camera3D
+var inv_preview_yaw: float = 0.35
 
 var menu_layer: Control
 var menu_world: Node3D
@@ -641,6 +622,7 @@ var current_tab: String = "showcase"
 var shop_filter: String = "character"
 
 var _texture_cache: Dictionary = {}
+var _item_icon_cache: Dictionary = {}
 
 var audio_player: AudioStreamPlayer
 var audio_playback: AudioStreamGeneratorPlayback
@@ -679,6 +661,10 @@ func _process(delta: float) -> void:
 		_update_menu_3d(delta)
 		return
 
+	if state == GameState.INVENTORY:
+		_update_inventory_preview(delta)
+		return
+
 	if state != GameState.PLAYING:
 		return
 
@@ -687,11 +673,6 @@ func _process(delta: float) -> void:
 	status_timer = maxf(0.0, status_timer - delta)
 	jumpscare_cooldown = maxf(0.0, jumpscare_cooldown - delta)
 	blackout_timer = maxf(0.0, blackout_timer - delta)
-	scan_cooldown = maxf(0.0, scan_cooldown - delta)
-	beacon_flash_timer = maxf(0.0, beacon_flash_timer - delta)
-	dash_timer = maxf(0.0, dash_timer - delta)
-	dash_cooldown = maxf(0.0, dash_cooldown - delta)
-	pulse_timer = maxf(0.0, pulse_timer - delta)
 	blood_alpha = maxf(0.0, blood_alpha - delta * 0.55)
 	fear_level = maxf(0.0, fear_level - delta * 0.45)
 	camera_shake = maxf(0.0, camera_shake - delta * 2.4)
@@ -699,14 +680,6 @@ func _process(delta: float) -> void:
 	if bleeding:
 		hp = maxf(0.0, hp - delta * 0.9)
 		blood_alpha = maxf(blood_alpha, 0.22 + sin(world_clock * 6.0) * 0.07)
-
-	# Функция 3: Второе дыхание при критическом здоровье
-	if second_wind_available and hp > 0.0 and hp <= 20.0:
-		second_wind_available = false
-		invulnerability = maxf(invulnerability, 2.2)
-		stamina = maxf(stamina, 65.0)
-		dash_cooldown = 0.0
-		_set_status("ВТОРОЕ ДЫХАНИЕ! Адреналин и защита активированы.", 2.8)
 
 	if hp <= 0.0:
 		_finish(false)
@@ -716,7 +689,6 @@ func _process(delta: float) -> void:
 	_update_player(delta)
 	_update_monsters(delta)
 	_update_flashlight(delta)
-	_update_pulse_markers(delta)
 	_update_hud()
 
 
@@ -739,26 +711,8 @@ func _input(event: InputEvent) -> void:
 				_toggle_flashlight()
 			KEY_G:
 				_collect_nearby_items()
-			KEY_K:
-				_unstuck_player()
 			KEY_Q:
 				_use_emp()
-			KEY_R:
-				_scan_objective()
-			KEY_H:
-				_quick_heal_or_syringe()
-			KEY_Z:
-				_locate_nearest_locker()
-			KEY_X:
-				_toggle_quiet_step()
-			KEY_V:
-				_trigger_beacon_flash()
-			KEY_SHIFT:
-				if state == GameState.PLAYING:
-					_trigger_dash()
-			KEY_TAB:
-				if state == GameState.PLAYING:
-					_cycle_active_slot()
 			KEY_I:
 				if state == GameState.INVENTORY:
 					_resume_game()
@@ -826,6 +780,12 @@ func _apply_look(relative: Vector2) -> void:
 		return
 	player.rotate_y(-relative.x * sensitivity)
 	camera.rotation.x = clampf(camera.rotation.x - relative.y * sensitivity, deg_to_rad(-82.0), deg_to_rad(82.0))
+
+
+func _toggle_sprint_button() -> void:
+	sprint_pressed = not sprint_pressed
+	if action_sprint != null:
+		action_sprint.text = "СПРИНТ: ВКЛ" if sprint_pressed else "СПРИНТ [SHIFT]"
 
 
 # ==================== АУДИО ====================
@@ -995,7 +955,6 @@ func _save_game() -> void:
 	cfg.set_value("settings", "show_bottom_hotbar", show_bottom_hotbar)
 	cfg.set_value("settings", "smart_light_saver", smart_light_saver)
 	cfg.set_value("settings", "auto_rotate_preview", auto_rotate_preview)
-	cfg.set_value("settings", "quiet_step_mode", quiet_step_mode)
 	cfg.set_value("settings", "music_enabled", music_enabled)
 	cfg.set_value("settings", "sfx_enabled", sfx_enabled)
 	cfg.save(SAVE_PATH)
@@ -1055,7 +1014,6 @@ func _load_save() -> void:
 	show_bottom_hotbar = bool(cfg.get_value("settings", "show_bottom_hotbar", true))
 	smart_light_saver = bool(cfg.get_value("settings", "smart_light_saver", true))
 	auto_rotate_preview = bool(cfg.get_value("settings", "auto_rotate_preview", true))
-	quiet_step_mode = bool(cfg.get_value("settings", "quiet_step_mode", false))
 	music_enabled = bool(cfg.get_value("settings", "music_enabled", true))
 	sfx_enabled = bool(cfg.get_value("settings", "sfx_enabled", true))
 
@@ -1078,6 +1036,8 @@ func _show_menu() -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	if level_root != null and is_instance_valid(level_root):
 		level_root.visible = false
+	if inv_preview_world != null:
+		inv_preview_world.visible = false
 	if menu_world != null:
 		menu_world.visible = true
 	if menu_layer != null:
@@ -1106,6 +1066,8 @@ func _start_game() -> void:
 
 	if menu_world != null:
 		menu_world.visible = false
+	if inv_preview_world != null:
+		inv_preview_world.visible = false
 	if menu_layer != null:
 		menu_layer.visible = false
 	if pause_panel != null:
@@ -1122,10 +1084,6 @@ func _start_game() -> void:
 	run_time = 0.0
 	fuses = 0
 	generator_active = false
-	second_wind_available = true
-	dash_timer = 0.0
-	dash_cooldown = 0.0
-	pulse_timer = 0.0
 	hiding = false
 	hide_timer = 0.0
 	invulnerability = 0.0
@@ -1136,9 +1094,11 @@ func _start_game() -> void:
 	camera_shake = 0.0
 	event_timer = 18.0
 	blackout_timer = 0.0
-	scan_cooldown = 0.0
-	beacon_flash_timer = 0.0
 	flashlight_on = true
+	sprint_pressed = false
+	is_sprinting_now = false
+	if action_sprint != null:
+		action_sprint.text = "СПРИНТ [SHIFT]"
 
 	_build_level()
 	_set_gameplay_hud_visible(true)
@@ -1165,6 +1125,10 @@ func _resume_game() -> void:
 		pause_panel.visible = false
 	if inventory_panel != null:
 		inventory_panel.visible = false
+	if inv_preview_world != null:
+		inv_preview_world.visible = false
+	if level_root != null and is_instance_valid(level_root):
+		level_root.visible = true
 	if not is_mobile_device:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
@@ -1174,9 +1138,71 @@ func _open_inventory() -> void:
 		return
 	state = GameState.INVENTORY
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_setup_inventory_preview()
 	_refresh_inventory_panel()
 	if inventory_panel != null:
 		inventory_panel.visible = true
+
+
+func _setup_inventory_preview() -> void:
+	if inv_preview_world == null:
+		inv_preview_world = Node3D.new()
+		inv_preview_world.name = "InventoryPreviewWorld"
+		add_child(inv_preview_world)
+
+		var env_node := WorldEnvironment.new()
+		var env := Environment.new()
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.05, 0.06, 0.09)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(0.55, 0.62, 0.75)
+		env.ambient_light_energy = 0.8
+		env_node.environment = env
+		inv_preview_world.add_child(env_node)
+
+		var key_light := DirectionalLight3D.new()
+		key_light.rotation_degrees = Vector3(-35.0, 25.0, 0.0)
+		key_light.light_energy = 1.9
+		key_light.shadow_enabled = false
+		inv_preview_world.add_child(key_light)
+
+		var pad := MeshInstance3D.new()
+		var cyl := CylinderMesh.new()
+		cyl.top_radius = 1.15
+		cyl.bottom_radius = 1.35
+		cyl.height = 0.14
+		pad.mesh = cyl
+		pad.position = Vector3(-1.35, -0.07, 0.0)
+		pad.material_override = _mat_hd(Color(0.16, 0.20, 0.26), "metal_plate", 0.5, 0.4)
+		inv_preview_world.add_child(pad)
+
+		inv_preview_anchor = Node3D.new()
+		inv_preview_anchor.position = Vector3(-1.35, 0.0, 0.0)
+		inv_preview_world.add_child(inv_preview_anchor)
+
+		inv_preview_cam = Camera3D.new()
+		inv_preview_cam.position = Vector3(-0.35, 1.32, 3.15)
+		inv_preview_cam.fov = 45.0
+		inv_preview_world.add_child(inv_preview_cam)
+		inv_preview_cam.look_at(Vector3(-0.85, 1.05, 0.0), Vector3.UP)
+
+	if level_root != null and is_instance_valid(level_root):
+		level_root.visible = false
+	inv_preview_world.visible = true
+
+	if inv_preview_rig != null and is_instance_valid(inv_preview_rig):
+		inv_preview_rig.queue_free()
+	var active_skin: Dictionary = _get_skin_by_id(selected_char_skin)
+	inv_preview_rig = _build_humanoid_rig(active_skin, "character", "tall")
+	inv_preview_anchor.add_child(inv_preview_rig)
+
+
+func _update_inventory_preview(delta: float) -> void:
+	if inv_preview_anchor != null:
+		inv_preview_yaw += delta * 0.45
+		inv_preview_anchor.rotation.y = inv_preview_yaw
+	if inv_preview_rig != null and is_instance_valid(inv_preview_rig):
+		_animate_humanoid_rig(inv_preview_rig, world_clock, 0.0, false, false, "idle")
 
 
 func _return_to_menu_from_run() -> void:
@@ -1184,21 +1210,12 @@ func _return_to_menu_from_run() -> void:
 	if level_root != null and is_instance_valid(level_root):
 		level_root.queue_free()
 		level_root = null
+	if inv_preview_world != null and is_instance_valid(inv_preview_world):
+		inv_preview_world.queue_free()
+		inv_preview_world = null
+	inv_preview_rig = null
 	monsters.clear()
 	_show_menu()
-
-
-func _compute_run_rank(won: bool) -> String:
-	if not won:
-		return "F"
-	var score: float = hp + fuses * 25.0 - run_time * 0.35
-	if score >= 150.0:
-		return "S"
-	elif score >= 115.0:
-		return "A"
-	elif score >= 80.0:
-		return "B"
-	return "C"
 
 
 func _finish(won: bool) -> void:
@@ -1207,9 +1224,7 @@ func _finish(won: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var cfg: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
 	var mul: float = float(cfg.get("reward_mul", 1.0))
-	var rank: String = _compute_run_rank(won)
-	var rank_bonus: float = 40.0 if rank == "S" else (25.0 if rank == "A" else (10.0 if rank == "B" else 0.0))
-	var earned: int = int(round((120.0 + fuses * 35.0 + rank_bonus) * mul)) if won else int(round((25.0 + fuses * 20.0) * mul))
+	var earned: int = int(round((120.0 + fuses * 35.0) * mul)) if won else int(round((25.0 + fuses * 20.0) * mul))
 	coins += earned
 
 	if won:
@@ -1226,13 +1241,68 @@ func _finish(won: bool) -> void:
 		var title_lbl := end_panel.get_node_or_null("VBox/Title") as Label
 		var info_lbl := end_panel.get_node_or_null("VBox/Info") as Label
 		if title_lbl != null:
-			title_lbl.text = "ВЫХОД ПОДТВЕРЖДЁН [РАНГ %s]" % rank if won else "СИГНАЛ ПОТЕРЯН [РАНГ %s]" % rank
+			title_lbl.text = "ВЫХОД ПОДТВЕРЖДЁН" if won else "СИГНАЛ ПОТЕРЯН"
 			title_lbl.add_theme_color_override("font_color", Color(0.35, 0.95, 0.55) if won else Color(0.95, 0.25, 0.30))
 		if info_lbl != null:
 			info_lbl.text = "Время: %.1f сек | Предохранители: %d/3 | Награда: +%d монет (Всего: %d)" % [run_time, fuses, earned, coins]
 
 
-# ==================== ПОСТРОЕНИЕ 3D-УРОВНЯ (ИСПРАВЛЕНА ВИДИМОСТЬ) ====================
+# ==================== ПОСТРОЕНИЕ 3D-УРОВНЯ И КАРТЫ ====================
+
+func _ensure_connectivity(start_cell: Vector2i, goal_cells: Array[Vector2i]) -> void:
+	astar.region = Rect2i(0, 0, MAP_SIZE, MAP_SIZE)
+	astar.cell_size = Vector2(TILE_SIZE, TILE_SIZE)
+	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
+	astar.update()
+	for y in range(MAP_SIZE):
+		for x in range(MAP_SIZE):
+			if grid[y][x] == 1:
+				astar.set_point_solid(Vector2i(x, y), true)
+
+	for target in goal_cells:
+		var path_pts: PackedVector2Array = astar.get_point_path(start_cell, target)
+		if path_pts.is_empty():
+			var cur: Vector2i = start_cell
+			while cur.x != target.x:
+				grid[cur.y][cur.x] = 0
+				astar.set_point_solid(cur, false)
+				cur.x += 1 if target.x > cur.x else -1
+			while cur.y != target.y:
+				grid[cur.y][cur.x] = 0
+				astar.set_point_solid(cur, false)
+				cur.y += 1 if target.y > cur.y else -1
+			grid[target.y][target.x] = 0
+			astar.set_point_solid(target, false)
+
+
+func _generate_biome_grid() -> void:
+	grid.clear()
+	for y in range(MAP_SIZE):
+		var row := PackedInt32Array()
+		row.resize(MAP_SIZE)
+		for x in range(MAP_SIZE):
+			if x == 0 or y == 0 or x == MAP_SIZE - 1 or y == MAP_SIZE - 1:
+				row[x] = 1
+			elif x <= 3 and y <= 3:
+				row[x] = 0
+			elif x >= MAP_SIZE - 4 and y >= MAP_SIZE - 4:
+				row[x] = 0
+			elif biome == Biome.BUNKER:
+				# Подвал/бункер: коридоры и перегородки с проёмами
+				if x % 3 == 0 and y % 2 != 0:
+					row[x] = 1 if rng.randf() < 0.72 else 0
+				elif y % 3 == 0 and x % 2 != 0:
+					row[x] = 1 if rng.randf() < 0.55 else 0
+				else:
+					row[x] = 1 if rng.randf() < 0.08 else 0
+			else:
+				# Мёртвый лес: открытые поляны и редкие кластеры деревьев/камней
+				if x % 2 == 0 and y % 2 == 0:
+					row[x] = 1 if rng.randf() < 0.34 else 0
+				else:
+					row[x] = 1 if rng.randf() < 0.05 else 0
+		grid.append(row)
+
 
 func _build_level() -> void:
 	if level_root != null and is_instance_valid(level_root):
@@ -1247,7 +1317,6 @@ func _build_level() -> void:
 	level_root.name = "LevelRoot"
 	add_child(level_root)
 
-	# Умное окружение: видимый свет + умеренный туман, чтобы ничего не тонуло в сплошной заливке
 	level_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
@@ -1256,57 +1325,43 @@ func _build_level() -> void:
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
 	env.fog_light_energy = 0.65
-	env.fog_density = 0.022 if biome == Biome.BUNKER else 0.026
 	if biome == Biome.BUNKER:
-		env.background_color = Color(0.06, 0.08, 0.12)
+		env.background_color = Color(0.05, 0.07, 0.11)
 		env.ambient_light_color = Color(0.45, 0.55, 0.72)
-		env.fog_light_color = Color(0.14, 0.19, 0.28)
+		env.fog_light_color = Color(0.12, 0.17, 0.25)
+		env.fog_density = 0.022
 	else:
-		env.background_color = Color(0.05, 0.09, 0.06)
+		env.background_color = Color(0.04, 0.09, 0.06)
 		env.ambient_light_color = Color(0.38, 0.54, 0.42)
-		env.fog_light_color = Color(0.12, 0.20, 0.15)
+		env.fog_light_color = Color(0.10, 0.19, 0.14)
+		env.fog_density = 0.028
 	level_env.environment = env
 	level_root.add_child(level_env)
 
 	level_sun = DirectionalLight3D.new()
-	level_sun.rotation_degrees = Vector3(-52.0, 28.0, 0.0)
-	level_sun.light_energy = 1.35 if biome == Biome.BUNKER else 1.15
-	level_sun.light_color = Color(0.84, 0.90, 1.0) if biome == Biome.BUNKER else Color(0.76, 0.92, 0.80)
+	level_sun.rotation_degrees = Vector3(-54.0, 26.0, 0.0)
+	level_sun.light_energy = 1.35 if biome == Biome.BUNKER else 1.10
+	level_sun.light_color = Color(0.82, 0.89, 1.0) if biome == Biome.BUNKER else Color(0.72, 0.90, 0.78)
 	level_sun.shadow_enabled = false
 	level_root.add_child(level_sun)
 
-	# Генерация сетки 15x15 с гарантированно открытым стартовым пространством и путями
-	grid.clear()
-	for y in range(MAP_SIZE):
-		var row := PackedInt32Array()
-		row.resize(MAP_SIZE)
-		for x in range(MAP_SIZE):
-			if x == 0 or y == 0 or x == MAP_SIZE - 1 or y == MAP_SIZE - 1:
-				row[x] = 1
-			elif x <= 3 and y <= 3:
-				row[x] = 0
-			elif x >= MAP_SIZE - 4 and y >= MAP_SIZE - 4:
-				row[x] = 0
-			elif x % 2 == 0 and y % 2 == 0:
-				row[x] = 1 if rng.randf() < 0.65 else 0
-			else:
-				row[x] = 1 if rng.randf() < 0.14 else 0
-		grid.append(row)
-
+	_generate_biome_grid()
 	var start_cell := Vector2i(1, 1)
+	grid[start_cell.y][start_cell.x] = 0
+
 	var floor_mat := _mat_hd(
-		Color(0.18, 0.20, 0.25) if biome == Biome.BUNKER else Color(0.14, 0.20, 0.13),
+		Color(0.16, 0.19, 0.24) if biome == Biome.BUNKER else Color(0.12, 0.19, 0.11),
 		"metal_plate" if biome == Biome.BUNKER else "cloth",
-		0.65,
-		0.32 if biome == Biome.BUNKER else 0.06,
-		Color(0.28, 0.34, 0.42) if biome == Biome.BUNKER else Color(0.22, 0.30, 0.20)
+		0.68,
+		0.36 if biome == Biome.BUNKER else 0.04,
+		Color(0.26, 0.32, 0.40) if biome == Biome.BUNKER else Color(0.19, 0.27, 0.17)
 	)
 	var wall_mat := _mat_hd(
-		Color(0.26, 0.30, 0.38) if biome == Biome.BUNKER else Color(0.20, 0.26, 0.18),
+		Color(0.25, 0.29, 0.36) if biome == Biome.BUNKER else Color(0.17, 0.22, 0.15),
 		"metal_plate" if biome == Biome.BUNKER else "chitin",
-		0.58,
-		0.38 if biome == Biome.BUNKER else 0.12,
-		Color(0.85, 0.55, 0.18) if biome == Biome.BUNKER else Color(0.32, 0.46, 0.28)
+		0.60,
+		0.34 if biome == Biome.BUNKER else 0.08,
+		Color(0.88, 0.58, 0.18) if biome == Biome.BUNKER else Color(0.28, 0.40, 0.24)
 	)
 
 	var floor_mi := MeshInstance3D.new()
@@ -1326,37 +1381,80 @@ func _build_level() -> void:
 	floor_body.position = floor_mi.position
 	level_root.add_child(floor_body)
 
-	# Навигационные маяки на полу (полосы разметки / столбики), чтобы игрок сразу видел глубину и направление
-	var strip_mat := _material(Color(0.92, 0.62, 0.18) if biome == Biome.BUNKER else Color(0.42, 0.78, 0.52), true)
+	var strip_mat := _material(Color(0.92, 0.62, 0.18) if biome == Biome.BUNKER else Color(0.36, 0.76, 0.48), true)
 	for k in range(1, 5):
 		var marker := MeshInstance3D.new()
 		var m_box := BoxMesh.new()
 		m_box.size = Vector3(0.25, 0.06, 1.4)
 		marker.mesh = m_box
-		var wp := _cell_to_world(Vector2i(1, 1 + k), 0.03)
-		marker.position = wp
+		marker.position = _cell_to_world(Vector2i(1, 1 + k), 0.03)
 		marker.material_override = strip_mat
 		level_root.add_child(marker)
 
 	if biome == Biome.BUNKER:
 		deck_cell = Vector2i(3, 3)
-		var roof_mi := MeshInstance3D.new()
-		var roof_box := BoxMesh.new()
-		roof_box.size = Vector3(TILE_SIZE * 4.0, 0.35, TILE_SIZE * 4.0)
-		roof_mi.mesh = roof_box
-		roof_mi.position = Vector3(TILE_SIZE * 9.0, ROOF_HEIGHT, TILE_SIZE * 9.0)
-		roof_mi.material_override = wall_mat
-		level_root.add_child(roof_mi)
+		# Перекрытия подвала / бункера
+		for b_idx in range(3):
+			var beam := MeshInstance3D.new()
+			var b_box := BoxMesh.new()
+			b_box.size = Vector3(MAP_SIZE * TILE_SIZE, 0.35, 0.8)
+			beam.mesh = b_box
+			beam.position = Vector3(MAP_SIZE * TILE_SIZE * 0.5, ROOF_HEIGHT, (4.0 + float(b_idx) * 4.5) * TILE_SIZE)
+			beam.material_override = wall_mat
+			level_root.add_child(beam)
+	else:
+		# Поваленные брёвна в мёртвом лесу
+		var log_mat := _mat_hd(Color(0.20, 0.15, 0.11), "chitin", 0.85, 0.05)
+		for l_idx in range(5):
+			var log_mi := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.26
+			cyl.bottom_radius = 0.32
+			cyl.height = 3.2
+			log_mi.mesh = cyl
+			log_mi.rotation.z = PI * 0.5
+			log_mi.rotation.y = float(l_idx) * 0.7
+			log_mi.position = _cell_to_world(Vector2i(3 + l_idx * 2, 4 + (l_idx % 3) * 3), 0.25)
+			log_mi.material_override = log_mat
+			level_root.add_child(log_mi)
+
+	for y in range(MAP_SIZE):
+		for x in range(MAP_SIZE):
+			if grid[y][x] == 0 and Vector2i(x, y) != start_cell:
+				free_cells.append(Vector2i(x, y))
+
+	var fuse_cells: Array[Vector2i] = []
+	for f_idx in range(3):
+		var fc: Vector2i = _pick_free_cell()
+		grid[fc.y][fc.x] = 0
+		fuse_cells.append(fc)
+
+	var gen_cell: Vector2i = _pick_free_cell()
+	grid[gen_cell.y][gen_cell.x] = 0
+	var exit_cell := Vector2i(MAP_SIZE - 2, MAP_SIZE - 2)
+	grid[exit_cell.y][exit_cell.x] = 0
+
+	var goals_to_check: Array[Vector2i] = [gen_cell, exit_cell]
+	for fc in fuse_cells:
+		goals_to_check.append(fc)
+	_ensure_connectivity(start_cell, goals_to_check)
 
 	for y in range(MAP_SIZE):
 		for x in range(MAP_SIZE):
 			var w_pos := _cell_to_world(Vector2i(x, y), 0.0)
 			if grid[y][x] == 1:
-				var h: float = 3.4 if biome == Biome.BUNKER else 3.8
+				var h: float = 3.4 if biome == Biome.BUNKER else 4.2
 				var wall := MeshInstance3D.new()
-				var box := BoxMesh.new()
-				box.size = Vector3(TILE_SIZE, h, TILE_SIZE)
-				wall.mesh = box
+				if biome == Biome.BUNKER:
+					var box := BoxMesh.new()
+					box.size = Vector3(TILE_SIZE, h, TILE_SIZE)
+					wall.mesh = box
+				else:
+					var trunk := CylinderMesh.new()
+					trunk.top_radius = 0.65
+					trunk.bottom_radius = 0.95
+					trunk.height = h
+					wall.mesh = trunk
 				wall.position = Vector3(w_pos.x, h * 0.5, w_pos.z)
 				wall.material_override = wall_mat
 				level_root.add_child(wall)
@@ -1364,25 +1462,12 @@ func _build_level() -> void:
 				var sb := StaticBody3D.new()
 				var col := CollisionShape3D.new()
 				var shp := BoxShape3D.new()
-				shp.size = box.size
+				shp.size = Vector3(TILE_SIZE if biome == Biome.BUNKER else 1.5, h, TILE_SIZE if biome == Biome.BUNKER else 1.5)
 				col.shape = shp
 				sb.add_child(col)
 				sb.position = wall.position
 				level_root.add_child(sb)
-			else:
-				if Vector2i(x, y) != start_cell:
-					free_cells.append(Vector2i(x, y))
 
-	astar.region = Rect2i(0, 0, MAP_SIZE, MAP_SIZE)
-	astar.cell_size = Vector2(TILE_SIZE, TILE_SIZE)
-	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
-	astar.update()
-	for y in range(MAP_SIZE):
-		for x in range(MAP_SIZE):
-			if grid[y][x] == 1:
-				astar.set_point_solid(Vector2i(x, y), true)
-
-	# Шкафчики (укрытия), 3 предохранителя, генератор и выход
 	for i in range(6):
 		var c: Vector2i = _pick_free_cell()
 		var p: Vector3 = _cell_to_world(c, 0.0)
@@ -1392,12 +1477,16 @@ func _build_level() -> void:
 		l_box.size = Vector3(1.2, 2.2, 1.2)
 		locker.mesh = l_box
 		locker.position = Vector3(p.x, 1.1, p.z)
-		locker.material_override = _mat_hd(Color(0.30, 0.40, 0.52), "metal_plate", 0.42, 0.65)
+		locker.material_override = _mat_hd(
+			Color(0.32, 0.44, 0.58) if biome == Biome.BUNKER else Color(0.24, 0.36, 0.24),
+			"metal_plate" if biome == Biome.BUNKER else "cloth",
+			0.45,
+			0.62 if biome == Biome.BUNKER else 0.10
+		)
 		level_root.add_child(locker)
 
-	for f_idx in range(3):
-		var fc: Vector2i = _pick_free_cell()
-		var fp: Vector3 = _cell_to_world(fc, 0.85)
+	for f_idx in range(fuse_cells.size()):
+		var fp: Vector3 = _cell_to_world(fuse_cells[f_idx], 0.85)
 		fuse_positions.append(fp)
 		var f_node := Node3D.new()
 		f_node.position = fp
@@ -1411,14 +1500,13 @@ func _build_level() -> void:
 		f_node.add_child(f_mesh)
 		var f_light := OmniLight3D.new()
 		f_light.light_color = Color(0.25, 0.88, 1.0)
-		f_light.light_energy = 1.6
+		f_light.light_energy = 1.7
 		f_light.omni_range = 7.5
 		f_light.shadow_enabled = false
 		f_node.add_child(f_light)
 		level_root.add_child(f_node)
 		active_fuses.append(f_node)
 
-	var gen_cell: Vector2i = _pick_free_cell()
 	generator_pos = _cell_to_world(gen_cell, 0.0)
 	var gen_mesh := MeshInstance3D.new()
 	var g_box := BoxMesh.new()
@@ -1430,13 +1518,13 @@ func _build_level() -> void:
 	var gen_light := OmniLight3D.new()
 	gen_light.position = Vector3(generator_pos.x, 2.0, generator_pos.z)
 	gen_light.light_color = Color(0.95, 0.55, 0.12)
-	gen_light.light_energy = 2.0
-	gen_light.omni_range = 9.0
+	gen_light.light_energy = 2.1
+	gen_light.omni_range = 9.5
 	gen_light.shadow_enabled = false
 	level_root.add_child(gen_light)
 	level_root.add_child(gen_mesh)
 
-	exit_pos_world = _cell_to_world(Vector2i(MAP_SIZE - 2, MAP_SIZE - 2), 0.0)
+	exit_pos_world = _cell_to_world(exit_cell, 0.0)
 	var exit_mesh := MeshInstance3D.new()
 	var e_box := BoxMesh.new()
 	e_box.size = Vector3(2.3, 2.9, 0.6)
@@ -1532,7 +1620,7 @@ func _add_enemy(p_kind: String, p_arch: String, unit_skin: Dictionary, diff_cfg:
 	monsters.append(m)
 
 
-# ==================== ЛОГИКА ИГРОКА И ВРАГОВ ====================
+# ==================== ЛОГИКА ИГРОКА, СПРИНТ И ВРАГОВ ====================
 
 func _update_random_events(delta: float) -> void:
 	event_timer -= delta
@@ -1540,22 +1628,14 @@ func _update_random_events(delta: float) -> void:
 		event_timer = rng.randf_range(20.0, 32.0)
 		if rng.randf() < 0.5:
 			blackout_timer = 4.0
-			_set_status("ИМПУЛЬС СРЕДЫ! Кратковременный скачок питания.", 2.8)
+			_set_status("Скачок питания! Свет мигает.", 2.5)
 		else:
 			_alert_nearest_enemies(player.global_position if player != null else Vector3.ZERO, 15.0)
-			_set_status("Сигнальный импульс! Патрули насторожились.", 2.8)
-
-
-func _update_pulse_markers(delta: float) -> void:
-	if pulse_timer <= 0.0:
-		return
-	var s: float = 1.0 + sin(world_clock * 16.0) * 0.25
-	for fn in active_fuses:
-		if fn != null and is_instance_valid(fn):
-			fn.scale = Vector3.ONE * s
+			_set_status("Шум в секторе! Враги насторожились.", 2.5)
 
 
 func _update_player(delta: float) -> void:
+	is_sprinting_now = false
 	if player == null or not is_instance_valid(player):
 		return
 
@@ -1583,16 +1663,15 @@ func _update_player(delta: float) -> void:
 	if input_vec.length() > 1.0:
 		input_vec = input_vec.normalized()
 
-	var want_sprint: bool = (sprint_pressed or Input.is_key_pressed(KEY_SHIFT)) and input_vec.y > 0.1 and stamina > 4.0 and not crouch_pressed
+	var want_sprint: bool = (sprint_pressed or Input.is_key_pressed(KEY_SHIFT)) and input_vec.length() > 0.15 and stamina > 3.0 and not crouch_pressed
 	var want_crouch: bool = crouch_pressed or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)
 
 	var speed: float = 4.6
-	if dash_timer > 0.0:
-		speed = 11.5
-	elif want_crouch:
+	if want_crouch:
 		speed = 2.2
 	elif want_sprint:
-		speed = 7.4
+		speed = 7.8
+		is_sprinting_now = true
 
 	var forward: Vector3 = -player.global_transform.basis.z
 	forward.y = 0.0
@@ -1602,8 +1681,6 @@ func _update_player(delta: float) -> void:
 	right = right.normalized()
 
 	var wish_dir: Vector3 = (forward * input_vec.y + right * input_vec.x)
-	if dash_timer > 0.0 and wish_dir.length() < 0.1:
-		wish_dir = forward
 	if wish_dir.length() > 1.0:
 		wish_dir = wish_dir.normalized()
 
@@ -1616,27 +1693,30 @@ func _update_player(delta: float) -> void:
 
 	player.move_and_slide()
 
-	if want_sprint and wish_dir.length() > 0.1 and dash_timer <= 0.0:
-		stamina = maxf(0.0, stamina - delta * 20.0)
+	if is_sprinting_now:
+		stamina = maxf(0.0, stamina - delta * 22.0)
+		if stamina <= 0.5:
+			sprint_pressed = false
+			if action_sprint != null:
+				action_sprint.text = "СПРИНТ [SHIFT]"
 	else:
-		stamina = minf(100.0, stamina + delta * (15.0 if want_crouch else 12.0))
+		stamina = minf(100.0, stamina + delta * (16.0 if want_crouch else 13.0))
 
 	var stealth_lv: int = int(upgrades.get("stealth", 1))
-	var base_noise: float = wish_dir.length() * (82.0 if want_sprint else (12.0 if want_crouch else 38.0))
-	if quiet_step_mode:
-		base_noise *= 0.35
-	base_noise *= maxf(0.45, 1.0 - (stealth_lv - 1) * 0.10)
-	noise_percent = clampf(base_noise, 0.0, 100.0)
+	var base_noise: float = wish_dir.length() * (85.0 if is_sprinting_now else (12.0 if want_crouch else 38.0))
+	noise_percent = clampf(base_noise * maxf(0.45, 1.0 - (stealth_lv - 1) * 0.10), 0.0, 100.0)
 
 	if wish_dir.length() > 0.15:
-		step_timer -= delta * (1.5 if want_sprint else (0.75 if want_crouch else 1.0))
+		step_timer -= delta * (1.65 if is_sprinting_now else (0.75 if want_crouch else 1.0))
 		if step_timer <= 0.0:
 			step_timer = 0.44
 			_play_step()
 			if noise_percent > 35.0:
-				_alert_nearest_enemies(player.global_position, 9.5 + noise_percent * 0.06)
+				_alert_nearest_enemies(player.global_position, 10.0 + noise_percent * 0.06)
 
 	if camera != null:
+		var target_fov: float = fov_setting + (6.0 if is_sprinting_now else 0.0)
+		camera.fov = lerpf(camera.fov, target_fov, delta * 10.0)
 		var shake_offset := Vector3.ZERO
 		if camera_shake > 0.01 and camera_shake_enabled:
 			shake_offset = Vector3(
@@ -1644,7 +1724,7 @@ func _update_player(delta: float) -> void:
 				rng.randf_range(-1.0, 1.0) * camera_shake * 0.06,
 				0.0
 			)
-		var bob_y: float = sin(world_clock * (13.0 if want_sprint else 7.5)) * 0.035 * wish_dir.length()
+		var bob_y: float = sin(world_clock * (14.5 if is_sprinting_now else 7.5)) * (0.05 if is_sprinting_now else 0.035) * wish_dir.length()
 		var target_head_y: float = 0.25 if want_crouch else 0.65
 		head.position.y = lerpf(head.position.y, target_head_y + bob_y, delta * 12.0)
 		camera.position = shake_offset
@@ -1794,7 +1874,7 @@ func _update_monsters(delta: float) -> void:
 
 		if m.global_position.distance_to(m.last_pos) < 0.15 and to_goal.length() > 0.5:
 			m.stuck_timer += delta
-			if m.stuck_timer > 1.4:
+			if m.stuck_timer > 1.2:
 				m.stuck_timer = 0.0
 				m.path = PackedVector2Array()
 		else:
@@ -1981,97 +2061,6 @@ func _use_emp() -> void:
 	_set_status("EMP-импульс! Оглушено целей: %d" % stunned_count, 2.4)
 
 
-func _get_azimuth_label(from_pos: Vector3, to_pos: Vector3) -> String:
-	var dx: float = to_pos.x - from_pos.x
-	var dz: float = to_pos.z - from_pos.z
-	var deg: float = fposmod(rad_to_deg(atan2(dx, -dz)), 360.0)
-	var dirs: Array[String] = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
-	return dirs[int(round(deg / 45.0)) % 8]
-
-
-func _scan_objective() -> void:
-	if state != GameState.PLAYING or player == null or scan_cooldown > 0.0:
-		return
-	scan_cooldown = 3.5
-	pulse_timer = 4.0
-	var goal: Vector3 = exit_pos_world if generator_active else (generator_pos if fuses >= 3 else generator_pos)
-	var label_name: String = "выхода" if generator_active else "генератора"
-	if not generator_active and fuses < 3:
-		var nearest_d: float = 999.0
-		for fn in active_fuses:
-			if fn != null and is_instance_valid(fn):
-				var d: float = player.global_position.distance_to(fn.global_position)
-				if d < nearest_d:
-					nearest_d = d
-					goal = fn.global_position
-		label_name = "предохранителя"
-	var dist: float = player.global_position.distance_to(goal)
-	var az: String = _get_azimuth_label(player.global_position, goal)
-	_set_status("Пульс: до %s ~%.1f м [%s]" % [label_name, dist, az], 2.8)
-
-
-func _trigger_dash() -> void:
-	if state != GameState.PLAYING or hiding or dash_cooldown > 0.0 or stamina < 22.0:
-		return
-	stamina = maxf(0.0, stamina - 22.0)
-	dash_timer = 0.22
-	dash_cooldown = 1.8
-	invulnerability = maxf(invulnerability, 0.28)
-	_set_status("Рывок!", 1.2)
-
-
-func _cycle_active_slot() -> void:
-	if state != GameState.PLAYING:
-		return
-	active_slot = (active_slot + 1) % SLOT_NAMES.size()
-	_use_slot(active_slot)
-
-
-func _quick_heal_or_syringe() -> void:
-	if state != GameState.PLAYING:
-		return
-	if int(inventory[0]) > 0:
-		_use_slot(0)
-	elif int(inventory[1]) > 0:
-		_use_slot(1)
-	else:
-		_set_status("Нет шприцев или аптечек!", 1.8)
-
-
-func _locate_nearest_locker() -> void:
-	if state != GameState.PLAYING or player == null or locker_positions.is_empty():
-		return
-	var best_d: float = 999.0
-	var best_p: Vector3 = locker_positions[0]
-	for lp in locker_positions:
-		var d: float = player.global_position.distance_to(lp)
-		if d < best_d:
-			best_d = d
-			best_p = lp
-	_set_status("Шкафчик в %.1f м [%s]" % [best_d, _get_azimuth_label(player.global_position, best_p)], 2.4)
-
-
-func _toggle_quiet_step() -> void:
-	quiet_step_mode = not quiet_step_mode
-	_set_status("Тихий шаг: ВКЛ" if quiet_step_mode else "Тихий шаг: ВЫКЛ", 1.8)
-
-
-func _trigger_beacon_flash() -> void:
-	if state != GameState.PLAYING or player == null:
-		return
-	beacon_flash_timer = 1.5
-	_alert_nearest_enemies(player.global_position, 14.0)
-	_set_status("Вспышка маячка! Внимание привлечено.", 2.0)
-
-
-func _unstuck_player() -> void:
-	if state != GameState.PLAYING or player == null:
-		return
-	hiding = false
-	player.global_position = _cell_to_world(Vector2i(1, 1), 1.05)
-	_set_status("Позиция игрока сброшена на старт.", 2.0)
-
-
 func _use_slot(slot_idx: int) -> void:
 	if slot_idx < 0 or slot_idx >= inventory.size():
 		return
@@ -2104,9 +2093,52 @@ func _use_slot(slot_idx: int) -> void:
 			_set_status("Флэр брошен! Враги отвлечены.", 2.2)
 
 	_refresh_inventory_panel()
+	_update_hud()
 
 
 # ==================== HUD, ИНВЕНТАРЬ И ПАУЗА ====================
+
+func _get_item_icon(slot_idx: int) -> ImageTexture:
+	if _item_icon_cache.has(slot_idx):
+		return _item_icon_cache[slot_idx] as ImageTexture
+	var w: int = 64
+	var h: int = 64
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8)
+	var bg := Color(0.12, 0.14, 0.19)
+	var accent := Color(0.35, 0.85, 0.55)
+	match slot_idx:
+		0:
+			accent = Color(0.25, 0.88, 0.95)
+		1:
+			accent = Color(0.95, 0.25, 0.30)
+		2:
+			accent = Color(0.35, 0.65, 1.0)
+		3:
+			accent = Color(0.98, 0.78, 0.20)
+		_:
+			accent = Color(0.98, 0.42, 0.18)
+
+	for y in range(h):
+		for x in range(w):
+			var border: bool = x < 3 or x >= w - 3 or y < 3 or y >= h - 3
+			var glyph: bool = false
+			match slot_idx:
+				0:
+					glyph = (absf(float(x) - 32.0) < 4.0 and y > 16 and y < 48) or (absf(float(y) - 20.0) < 3.0 and x > 22 and x < 42)
+				1:
+					glyph = (absf(float(x) - 32.0) < 5.0 and y > 18 and y < 46) or (absf(float(y) - 32.0) < 5.0 and x > 18 and x < 46)
+				2:
+					glyph = absf(float(x - 32)) + absf(float(y - 32)) < 16.0
+				3:
+					glyph = (x > 20 and x < 44 and y > 16 and y < 48) and (y > 22)
+				_:
+					glyph = (float(x - 32) * float(x - 32) + float(y - 32) * float(y - 32)) < 180.0
+			img.set_pixel(x, y, accent if (border or glyph) else bg)
+
+	var tex := ImageTexture.create_from_image(img)
+	_item_icon_cache[slot_idx] = tex
+	return tex
+
 
 func _build_hud() -> void:
 	hud = CanvasLayer.new()
@@ -2132,7 +2164,7 @@ func _build_hud() -> void:
 
 	var top_bar := VBoxContainer.new()
 	top_bar.position = Vector2(18, 14)
-	top_bar.size = Vector2(390, 130)
+	top_bar.size = Vector2(400, 125)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top_bar)
 
@@ -2191,7 +2223,7 @@ func _build_hud() -> void:
 	hint_label = Label.new()
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_label.position = Vector2(20, -108)
-	hint_label.size = Vector2(560, 32)
+	hint_label.size = Vector2(580, 32)
 	hint_label.add_theme_font_size_override("font_size", 13)
 	hud_root.add_child(hint_label)
 
@@ -2228,28 +2260,22 @@ func _build_hud() -> void:
 	joystick.add_child(joystick_knob)
 
 	var act_grid := GridContainer.new()
-	act_grid.columns = 3
+	act_grid.columns = 2
 	act_grid.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	act_grid.position = Vector2(-345, -290)
+	act_grid.position = Vector2(-268, -210)
 	act_grid.add_theme_constant_override("separation", 6)
 	hud_root.add_child(act_grid)
 
 	action_pickup = _create_menu_button("ПОДОБРАТЬ [G]", Callable(self, "_collect_nearby_items"))
+	action_sprint = _create_menu_button("СПРИНТ [SHIFT]", Callable(self, "_toggle_sprint_button"))
 	action_hide = _create_menu_button("ШКАФ [E]", Callable(self, "_toggle_hide"))
 	action_flash = _create_menu_button("ФОНАРЬ [F]", Callable(self, "_toggle_flashlight"))
 	action_emp = _create_menu_button("EMP [Q]", Callable(self, "_use_emp"))
-	action_scan = _create_menu_button("СКАНЕР [R]", Callable(self, "_scan_objective"))
-	action_quick_heal = _create_menu_button("ЛЕЧИТЬ [H]", Callable(self, "_quick_heal_or_syringe"))
-	action_find_locker = _create_menu_button("ШКАФ РЯД [Z]", Callable(self, "_locate_nearest_locker"))
-	action_quiet = _create_menu_button("ТИХО [X]", Callable(self, "_toggle_quiet_step"))
-	action_beacon = _create_menu_button("МАЯЧОК [V]", Callable(self, "_trigger_beacon_flash"))
-	action_dash = _create_menu_button("РЫВОК [SHIFT]", Callable(self, "_trigger_dash"))
-	action_cycle_slot = _create_menu_button("СЛОТ [TAB]", Callable(self, "_cycle_active_slot"))
 	action_inv = _create_menu_button("ИНВ [I]", Callable(self, "_open_inventory"))
 	action_pause = _create_menu_button("ПАУЗА", Callable(self, "_pause_game"))
 
-	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_dash, action_cycle_slot, action_inv, action_pause]:
-		b.custom_minimum_size = Vector2(108, 42)
+	for b in [action_pickup, action_sprint, action_hide, action_flash, action_emp, action_inv, action_pause]:
+		b.custom_minimum_size = Vector2(126, 44)
 		act_grid.add_child(b)
 
 	_build_pause_panel()
@@ -2265,7 +2291,7 @@ func _set_gameplay_hud_visible(vis: bool) -> void:
 		hotbar_container.visible = vis and show_bottom_hotbar
 	if hint_label != null:
 		hint_label.visible = vis and show_hints
-	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_dash, action_cycle_slot, action_inv, action_pause]:
+	for b in [action_pickup, action_sprint, action_hide, action_flash, action_emp, action_inv, action_pause]:
 		if b != null:
 			b.visible = vis
 
@@ -2308,11 +2334,11 @@ func _update_hud() -> void:
 		if show_compass and player != null:
 			var goal: Vector3 = exit_pos_world if generator_active else (generator_pos if fuses >= 3 else (fuse_positions[0] if not fuse_positions.is_empty() else generator_pos))
 			var d_goal: float = player.global_position.distance_to(goal)
-			compass_label.text = "Цель: %.0f м [%s]" % [d_goal, _get_azimuth_label(player.global_position, goal)]
+			compass_label.text = "Цель: %.0f м" % d_goal
 
 	if hint_label != null:
 		hint_label.visible = show_hints
-		hint_label.text = "WASD/свайп — движение | Shift — рывок | G — подобрать | E — шкаф | R — пульс"
+		hint_label.text = "WASD/свайп — движение | Shift — спринт | G — подобрать | E — шкаф | I — инвентарь"
 
 	if hotbar_container != null:
 		hotbar_container.visible = show_bottom_hotbar
@@ -2347,9 +2373,10 @@ func _build_pause_panel() -> void:
 func _build_inventory_panel() -> void:
 	inventory_panel = PanelContainer.new()
 	inventory_panel.visible = false
-	inventory_panel.position = Vector2(390, 140)
-	inventory_panel.size = Vector2(500, 420)
-	_style_panel(inventory_panel, Color(0.05, 0.06, 0.09, 0.96), Color(0.35, 0.65, 0.95, 0.9))
+	inventory_panel.set_anchors_preset(Control.PRESET_RIGHT_WIDE)
+	inventory_panel.position = Vector2(650, 24)
+	inventory_panel.size = Vector2(610, 670)
+	_style_panel(inventory_panel, Color(0.05, 0.06, 0.09, 0.94), Color(0.35, 0.65, 0.95, 0.9))
 	hud_root.add_child(inventory_panel)
 
 	var vb := VBoxContainer.new()
@@ -2367,19 +2394,50 @@ func _refresh_inventory_panel() -> void:
 	for c in vb.get_children():
 		c.queue_free()
 
-	var title := Label.new()
-	title.text = "ИНВЕНТАРЬ И СНАРЯЖЕНИЕ"
-	title.add_theme_font_size_override("font_size", 20)
-	vb.add_child(title)
+	var cur_skin: Dictionary = _get_skin_by_id(selected_char_skin)
+	var top_hdr := Label.new()
+	top_hdr.text = "ИНВЕНТАРЬ  |  ПЕРСОНАЖ СЛЕВА: %s" % str(cur_skin.get("name", "Оперативник"))
+	top_hdr.add_theme_font_size_override("font_size", 18)
+	vb.add_child(top_hdr)
+
+	var stats_lbl := Label.new()
+	stats_lbl.text = "HP: %.0f/100  |  Выносливость: %.0f/100  |  Батарея: %.0f%%" % [hp, stamina, battery]
+	stats_lbl.add_theme_font_size_override("font_size", 13)
+	vb.add_child(stats_lbl)
 
 	for i in range(SLOT_NAMES.size()):
+		var row_card := PanelContainer.new()
+		_style_panel(row_card, Color(0.08, 0.10, 0.14, 0.92), Color(0.26, 0.34, 0.45, 0.8))
+		vb.add_child(row_card)
+
 		var row := HBoxContainer.new()
-		vb.add_child(row)
-		var l := Label.new()
-		l.text = "%d. %s — %d шт." % [i + 1, SLOT_NAMES[i], int(inventory[i])]
-		l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(l)
+		row.add_theme_constant_override("separation", 10)
+		row_card.add_child(row)
+
+		var icon_rect := TextureRect.new()
+		icon_rect.texture = _get_item_icon(i)
+		icon_rect.custom_minimum_size = Vector2(52, 52)
+		icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon_rect.stretch_mode = TextureRect.STRETCH_SCALE
+		row.add_child(icon_rect)
+
+		var info_box := VBoxContainer.new()
+		info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(info_box)
+
+		var title_l := Label.new()
+		title_l.text = "%d. %s — %d шт." % [i + 1, SLOT_NAMES[i], int(inventory[i])]
+		title_l.add_theme_font_size_override("font_size", 15)
+		info_box.add_child(title_l)
+
+		var desc_l := Label.new()
+		desc_l.text = SLOT_DESCS[i]
+		desc_l.add_theme_font_size_override("font_size", 12)
+		desc_l.add_theme_color_override("font_color", Color(0.75, 0.82, 0.90))
+		info_box.add_child(desc_l)
+
 		var use_b := _create_menu_button("ИСПОЛЬЗОВАТЬ", Callable(self, "_use_slot").bind(i))
+		use_b.custom_minimum_size = Vector2(130, 40)
 		use_b.disabled = int(inventory[i]) <= 0
 		row.add_child(use_b)
 
@@ -2535,15 +2593,15 @@ func _rebuild_preview_model(skin: Dictionary, role: String) -> void:
 	if showcase_toggle_btn != null:
 		match showcase_role:
 			"character":
-				showcase_toggle_btn.text = "3D-МОДЕЛЬ: ИГРОК (РУФЕР/ДИГГЕР)"
+				showcase_toggle_btn.text = "МОДЕЛЬ: ИГРОК"
 			"guard":
-				showcase_toggle_btn.text = "3D-МОДЕЛЬ: ОХРАННИК"
+				showcase_toggle_btn.text = "МОДЕЛЬ: ОХРАННИК"
 			"roofer":
-				showcase_toggle_btn.text = "3D-МОДЕЛЬ: РУФЕР-ТЕНЬ"
+				showcase_toggle_btn.text = "МОДЕЛЬ: РУФЕР-ТЕНЬ"
 			"digger":
-				showcase_toggle_btn.text = "3D-МОДЕЛЬ: ДИГГЕР-ГЛУБИННИК"
+				showcase_toggle_btn.text = "МОДЕЛЬ: ДИГГЕР"
 			_:
-				showcase_toggle_btn.text = "3D-МОДЕЛЬ: МОНСТР"
+				showcase_toggle_btn.text = "МОДЕЛЬ: МОНСТР"
 
 
 func _update_menu_3d(delta: float) -> void:
@@ -2646,12 +2704,12 @@ func _build_menu_ui() -> void:
 
 	left_panel = PanelContainer.new()
 	left_panel.position = Vector2(20, 20)
-	left_panel.size = Vector2(310, 650)
+	left_panel.size = Vector2(300, 620)
 	_style_panel(left_panel, Color(0.05, 0.06, 0.08, 0.86), Color(0.28, 0.34, 0.42, 0.78))
 	menu_layer.add_child(left_panel)
 
 	var left_box := VBoxContainer.new()
-	left_box.add_theme_constant_override("separation", 5)
+	left_box.add_theme_constant_override("separation", 6)
 	left_panel.add_child(left_box)
 
 	var title := Label.new()
@@ -2661,9 +2719,8 @@ func _build_menu_ui() -> void:
 	left_box.add_child(title)
 
 	var ver := Label.new()
-	ver.text = "DARK CAST: ОХРАННИК • РУФЕР • ДИГГЕР  •  v" + GAME_VERSION
-	ver.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	ver.add_theme_font_size_override("font_size", 11)
+	ver.text = "v" + GAME_VERSION
+	ver.add_theme_font_size_override("font_size", 12)
 	ver.add_theme_color_override("font_color", Color(0.65, 0.70, 0.78))
 	left_box.add_child(ver)
 
@@ -2679,22 +2736,19 @@ func _build_menu_ui() -> void:
 	daily_banner.add_theme_color_override("font_color", Color(0.55, 0.88, 0.65))
 	left_box.add_child(daily_banner)
 
-	showcase_toggle_btn = _create_menu_button("3D-МОДЕЛЬ: ИГРОК (РУФЕР/ДИГГЕР)", Callable(self, "_on_toggle_showcase_clicked"))
+	showcase_toggle_btn = _create_menu_button("МОДЕЛЬ: ИГРОК", Callable(self, "_on_toggle_showcase_clicked"))
 	left_box.add_child(showcase_toggle_btn)
 
 	left_box.add_child(_create_menu_button("КРУПНЫЙ ПЛАН / ОБЩИЙ", Callable(self, "_on_toggle_closeup_clicked")))
-	left_box.add_child(_create_menu_button("СБРОС ВИДА 3D", Callable(self, "_reset_menu_camera_view")))
-	left_box.add_child(_create_menu_button("ОСМОТР 3D (БЕЗ ОКОН)", Callable(self, "_open_menu_tab").bind("inspect_3d")))
-	left_box.add_child(_create_menu_button("1. ИГРАТЬ", Callable(self, "_open_menu_tab").bind("play_setup")))
+	left_box.add_child(_create_menu_button("ИГРАТЬ", Callable(self, "_open_menu_tab").bind("play_setup")))
 
-	continue_btn = _create_menu_button("2. ПРОДОЛЖИТЬ", Callable(self, "_on_continue_clicked"))
+	continue_btn = _create_menu_button("ПРОДОЛЖИТЬ", Callable(self, "_on_continue_clicked"))
 	left_box.add_child(continue_btn)
 
-	left_box.add_child(_create_menu_button("3. МАГАЗИН", Callable(self, "_open_menu_tab").bind("shop")))
-	left_box.add_child(_create_menu_button("4. НОВОСТИ", Callable(self, "_open_menu_tab").bind("news")))
-	left_box.add_child(_create_menu_button("5. НАСТРОЙКИ", Callable(self, "_open_menu_tab").bind("settings")))
-	left_box.add_child(_create_menu_button("6. ДОСТИЖЕНИЯ", Callable(self, "_open_menu_tab").bind("achievements")))
-	left_box.add_child(_create_menu_button("7. ВЫХОД", Callable(self, "_quit_game")))
+	left_box.add_child(_create_menu_button("МАГАЗИН", Callable(self, "_open_menu_tab").bind("shop")))
+	left_box.add_child(_create_menu_button("ДОСТИЖЕНИЯ", Callable(self, "_open_menu_tab").bind("achievements")))
+	left_box.add_child(_create_menu_button("НАСТРОЙКИ", Callable(self, "_open_menu_tab").bind("settings")))
+	left_box.add_child(_create_menu_button("ВЫХОД", Callable(self, "_quit_game")))
 
 	right_card = PanelContainer.new()
 	right_card.position = Vector2(820, 20)
@@ -2782,12 +2836,6 @@ func _close_right_tab() -> void:
 
 
 func _open_menu_tab(tab_name: String) -> void:
-	if tab_name == "inspect_3d":
-		current_tab = "inspect_3d"
-		if right_card != null:
-			right_card.visible = false
-		return
-
 	if tab_name != "shop":
 		_clear_try_on_silent()
 		inspected_skin.clear()
@@ -2824,11 +2872,8 @@ func _populate_menu_tab() -> void:
 			tab_title.text = "ВЫБОР ВЫЛАЗКИ"
 			_build_play_setup_content()
 		"shop":
-			tab_title.text = "МАГАЗИН И ПРИМЕРКА"
+			tab_title.text = "МАГАЗИН"
 			_build_shop_content()
-		"news":
-			tab_title.text = "НОВОСТИ И ОБНОВЛЕНИЯ"
-			_build_news_content()
 		"achievements":
 			tab_title.text = "ДОСТИЖЕНИЯ"
 			_build_achievements_content()
@@ -2855,25 +2900,22 @@ func _select_difficulty_in_setup(d: Difficulty) -> void:
 
 func _build_play_setup_content() -> void:
 	var map_lbl := Label.new()
-	map_lbl.text = "1. ВЫБЕРИТЕ КАРТУ:"
+	map_lbl.text = "1. КАРТА:"
 	map_lbl.add_theme_font_size_override("font_size", 16)
 	map_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.35))
 	tab_list.add_child(map_lbl)
 
-	var bunker_btn := _create_menu_button(
-		("✓ " if biome == Biome.BUNKER else "") + "БУНКЕР + РУФ (охрана, руфер, диггер + 3 щита)",
+	tab_list.add_child(_create_menu_button(
+		("✓ " if biome == Biome.BUNKER else "") + "БУНКЕР / ПОДВАЛ",
 		Callable(self, "_select_biome_in_setup").bind(Biome.BUNKER)
-	)
-	tab_list.add_child(bunker_btn)
-
-	var forest_btn := _create_menu_button(
-		("✓ " if biome == Biome.DEAD_FOREST else "") + "DEAD FOREST (монстры + туманный лес)",
+	))
+	tab_list.add_child(_create_menu_button(
+		("✓ " if biome == Biome.DEAD_FOREST else "") + "МЁРТВЫЙ ЛЕС",
 		Callable(self, "_select_biome_in_setup").bind(Biome.DEAD_FOREST)
-	)
-	tab_list.add_child(forest_btn)
+	))
 
 	var diff_lbl := Label.new()
-	diff_lbl.text = "2. ВЫБЕРИТЕ СЛОЖНОСТЬ:"
+	diff_lbl.text = "2. СЛОЖНОСТЬ:"
 	diff_lbl.add_theme_font_size_override("font_size", 16)
 	diff_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.35))
 	tab_list.add_child(diff_lbl)
@@ -2881,20 +2923,10 @@ func _build_play_setup_content() -> void:
 	for d_key in [Difficulty.EASY, Difficulty.NORMAL, Difficulty.NIGHTMARE]:
 		var cfg: Dictionary = DIFFICULTY_CONFIG[d_key]
 		var prefix: String = "✓ " if difficulty == d_key else ""
-		var d_btn := _create_menu_button(
+		tab_list.add_child(_create_menu_button(
 			"%s%s (урон x%.2f, награда x%.2f)" % [prefix, cfg["name"], cfg["damage_mul"], cfg["reward_mul"]],
 			Callable(self, "_select_difficulty_in_setup").bind(d_key)
-		)
-		tab_list.add_child(d_btn)
-
-	var info_card := PanelContainer.new()
-	_style_panel(info_card, Color(0.08, 0.10, 0.13, 0.9), Color(0.28, 0.36, 0.46, 0.7))
-	tab_list.add_child(info_card)
-	var info_lbl := Label.new()
-	info_lbl.text = "Управление: WASD / джойстик, Shift рывок, 1–5 хотбар, E шкафчик, F фонарь, G подобрать, Q EMP, R пульс, Z шкаф рядом, X тихий шаг, V маячок, K анти-застревание."
-	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	info_lbl.add_theme_font_size_override("font_size", 13)
-	info_card.add_child(info_lbl)
+		))
 
 	var launch_btn := _create_menu_button("ЗАПУСТИТЬ ВЫЛАЗКУ", Callable(self, "_start_game"))
 	launch_btn.custom_minimum_size = Vector2(0, 50)
@@ -2944,27 +2976,6 @@ func _set_selected_skin_for_role(role: String, skin_id: String) -> void:
 		prev_char_skin_before_bunker = skin_id
 
 
-func _inspect_skin_item(skin: Dictionary, role: String) -> void:
-	inspected_skin = skin.duplicate()
-	inspected_role = role
-	_rebuild_preview_model(skin, role)
-	_populate_menu_tab()
-
-
-func _try_on_skin(skin: Dictionary, role: String) -> void:
-	tried_on_skin_id = str(skin.get("id", ""))
-	tried_on_role = role
-	_rebuild_preview_model(skin, role)
-	_populate_menu_tab()
-
-
-func _reset_try_on() -> void:
-	_clear_try_on_silent()
-	var active_skin: Dictionary = _get_skin_by_id(_get_selected_skin_for_role(inspected_role))
-	_rebuild_preview_model(active_skin, inspected_role)
-	_populate_menu_tab()
-
-
 func _buy_skin_card(skin: Dictionary, role: String) -> void:
 	var skin_id: String = str(skin.get("id", ""))
 	var price: int = int(skin.get("price", 0))
@@ -2972,8 +2983,6 @@ func _buy_skin_card(skin: Dictionary, role: String) -> void:
 		coins -= price
 		owned_skins.append(skin_id)
 		_set_selected_skin_for_role(role, skin_id)
-		if tried_on_skin_id == skin_id:
-			_clear_try_on_silent()
 		_add_achievement_progress("collector", 1)
 		_save_game()
 		_rebuild_preview_model(skin, role)
@@ -2984,90 +2993,19 @@ func _buy_skin_card(skin: Dictionary, role: String) -> void:
 func _select_skin_card(skin: Dictionary, role: String) -> void:
 	var skin_id: String = str(skin.get("id", ""))
 	_set_selected_skin_for_role(role, skin_id)
-	if tried_on_skin_id == skin_id:
-		_clear_try_on_silent()
 	_save_game()
 	_rebuild_preview_model(skin, role)
 	_populate_menu_tab()
 
 
 func _build_shop_content() -> void:
-	var hint := Label.new()
-	hint.text = "Выберите вкладку ЛЮДИ, ОХРАННИКИ или МОНСТРЫ для осмотра и примерки в 3D."
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	hint.add_theme_font_size_override("font_size", 13)
-	hint.add_theme_color_override("font_color", Color(0.7, 0.78, 0.88))
-	tab_list.add_child(hint)
-
 	var filter_row := HBoxContainer.new()
 	tab_list.add_child(filter_row)
 
-	var char_tab := _create_menu_button("ЛЮДИ", Callable(self, "_set_shop_filter").bind("character"))
-	char_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_row.add_child(char_tab)
-
-	var guard_tab := _create_menu_button("ОХРАННИКИ", Callable(self, "_set_shop_filter").bind("guard"))
-	guard_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_row.add_child(guard_tab)
-
-	var mon_tab := _create_menu_button("МОНСТРЫ", Callable(self, "_set_shop_filter").bind("monster"))
-	mon_tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	filter_row.add_child(mon_tab)
-
-	if not inspected_skin.is_empty():
-		var sp_id: String = str(inspected_skin.get("id", ""))
-		var sp_rarity: int = int(inspected_skin.get("rarity", Rarity.COMMON))
-		var sp_color: Color = RARITY_COLORS.get(sp_rarity, Color.WHITE)
-		var sp_owned: bool = owned_skins.has(sp_id)
-		var sp_selected: bool = _get_selected_skin_for_role(inspected_role) == sp_id
-		var sp_trying: bool = tried_on_skin_id == sp_id
-
-		var inspect_box := PanelContainer.new()
-		_style_panel(inspect_box, Color(0.09, 0.11, 0.15, 0.98), sp_color)
-		tab_list.add_child(inspect_box)
-
-		var iv := VBoxContainer.new()
-		iv.add_theme_constant_override("separation", 6)
-		inspect_box.add_child(iv)
-
-		var badge := Label.new()
-		badge.text = "3D-ПРЕВЬЮ В СЦЕНЕ  •  [%s]" % RARITY_NAMES.get(sp_rarity, "Обычный")
-		badge.add_theme_font_size_override("font_size", 12)
-		badge.add_theme_color_override("font_color", sp_color)
-		iv.add_child(badge)
-
-		var i_title := Label.new()
-		i_title.text = str(inspected_skin.get("name", ""))
-		i_title.add_theme_font_size_override("font_size", 19)
-		iv.add_child(i_title)
-
-		var i_desc := Label.new()
-		i_desc.text = str(inspected_skin.get("desc", ""))
-		i_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		i_desc.add_theme_font_size_override("font_size", 13)
-		iv.add_child(i_desc)
-
-		var act_row := HBoxContainer.new()
-		iv.add_child(act_row)
-
-		var try_btn := _create_menu_button(
-			"СБРОСИТЬ ПРИМЕРКУ" if sp_trying else "ПРИМЕРИТЬ",
-			Callable(self, "_reset_try_on") if sp_trying else Callable(self, "_try_on_skin").bind(inspected_skin, inspected_role)
-		)
-		try_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		act_row.add_child(try_btn)
-
-		if not sp_owned:
-			var price: int = int(inspected_skin.get("price", 0))
-			var buy_btn := _create_menu_button("КУПИТЬ (%d)" % price, Callable(self, "_buy_skin_card").bind(inspected_skin, inspected_role))
-			buy_btn.disabled = coins < price
-			buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			act_row.add_child(buy_btn)
-		else:
-			var eq_btn := _create_menu_button("НАДЕТО" if sp_selected else "ВЫБРАТЬ", Callable(self, "_select_skin_card").bind(inspected_skin, inspected_role))
-			eq_btn.disabled = sp_selected
-			eq_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			act_row.add_child(eq_btn)
+	for pair in [["character", "ЛЮДИ"], ["guard", "ОХРАННИКИ"], ["monster", "МОНСТРЫ"]]:
+		var b := _create_menu_button(("✓ " if shop_filter == pair[0] else "") + pair[1], Callable(self, "_set_shop_filter").bind(pair[0]))
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		filter_row.add_child(b)
 
 	var upg_panel := PanelContainer.new()
 	_style_panel(upg_panel, Color(0.08, 0.10, 0.13, 0.9), Color(0.3, 0.45, 0.55, 0.7))
@@ -3119,56 +3057,15 @@ func _build_shop_content() -> void:
 		rar_lbl.add_theme_color_override("font_color", r_color)
 		top_line.add_child(rar_lbl)
 
-		var btn_row := HBoxContainer.new()
-		c_box.add_child(btn_row)
-
-		var inspect_btn := _create_menu_button("ОСМОТР И 3D", Callable(self, "_inspect_skin_item").bind(skin, shop_filter))
-		inspect_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_row.add_child(inspect_btn)
-
-		var try_quick_btn := _create_menu_button("ПРИМЕРИТЬ", Callable(self, "_try_on_skin").bind(skin, shop_filter))
-		try_quick_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_row.add_child(try_quick_btn)
-
 		if not is_owned:
 			var price: int = int(skin.get("price", 0))
 			var buy_btn := _create_menu_button("КУПИТЬ (%d)" % price, Callable(self, "_buy_skin_card").bind(skin, shop_filter))
 			buy_btn.disabled = coins < price
-			buy_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn_row.add_child(buy_btn)
+			c_box.add_child(buy_btn)
 		else:
 			var select_btn := _create_menu_button("ВЫБРАНО" if is_selected else "ВЫБРАТЬ", Callable(self, "_select_skin_card").bind(skin, shop_filter))
 			select_btn.disabled = is_selected
-			select_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn_row.add_child(select_btn)
-
-
-func _build_news_content() -> void:
-	for item in NEWS_ITEMS:
-		var card := PanelContainer.new()
-		_style_panel(card, Color(0.07, 0.08, 0.11, 0.94), Color(0.75, 0.22, 0.28, 0.8))
-		tab_list.add_child(card)
-		var box := VBoxContainer.new()
-		card.add_child(box)
-
-		var head_lbl := Label.new()
-		head_lbl.text = "%s  •  %s" % [item.get("version", ""), item.get("date", "")]
-		head_lbl.add_theme_font_size_override("font_size", 13)
-		head_lbl.add_theme_color_override("font_color", Color(0.95, 0.45, 0.48))
-		box.add_child(head_lbl)
-
-		var title_lbl := Label.new()
-		title_lbl.text = str(item.get("title", ""))
-		title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		title_lbl.add_theme_font_size_override("font_size", 17)
-		box.add_child(title_lbl)
-
-		var body_lbl := Label.new()
-		body_lbl.text = str(item.get("body", ""))
-		body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body_lbl.add_theme_font_size_override("font_size", 13)
-		body_lbl.add_theme_color_override("font_color", Color(0.80, 0.83, 0.88))
-		box.add_child(body_lbl)
+			c_box.add_child(select_btn)
 
 
 func _build_achievements_content() -> void:
@@ -3219,36 +3116,6 @@ func _toggle_shake() -> void:
 	_populate_menu_tab()
 
 
-func _toggle_compass() -> void:
-	show_compass = not show_compass
-	_save_game()
-	_populate_menu_tab()
-
-
-func _toggle_hints() -> void:
-	show_hints = not show_hints
-	_save_game()
-	_populate_menu_tab()
-
-
-func _toggle_hotbar() -> void:
-	show_bottom_hotbar = not show_bottom_hotbar
-	_save_game()
-	_populate_menu_tab()
-
-
-func _toggle_smart_light() -> void:
-	smart_light_saver = not smart_light_saver
-	_save_game()
-	_populate_menu_tab()
-
-
-func _toggle_auto_rotate() -> void:
-	auto_rotate_preview = not auto_rotate_preview
-	_save_game()
-	_populate_menu_tab()
-
-
 func _toggle_music() -> void:
 	music_enabled = not music_enabled
 	_save_game()
@@ -3261,36 +3128,12 @@ func _toggle_sfx() -> void:
 	_populate_menu_tab()
 
 
-func _reset_default_settings() -> void:
-	sensitivity = 0.0028
-	fov_setting = 74.0
-	camera_shake_enabled = true
-	show_compass = true
-	show_hints = true
-	show_bottom_hotbar = true
-	smart_light_saver = true
-	auto_rotate_preview = true
-	quiet_step_mode = false
-	music_enabled = true
-	sfx_enabled = true
-	if camera != null:
-		camera.fov = fov_setting
-	_save_game()
-	_populate_menu_tab()
-
-
 func _build_settings_content() -> void:
 	tab_list.add_child(_create_menu_button("ЧУВСТВИТЕЛЬНОСТЬ: %.4f" % sensitivity, Callable(self, "_toggle_sens")))
 	tab_list.add_child(_create_menu_button("УГОЛ ОБЗОРА (FOV): %.0f°" % fov_setting, Callable(self, "_cycle_fov")))
 	tab_list.add_child(_create_menu_button("ТРЯСКА КАМЕРЫ: %s" % ("ВКЛ" if camera_shake_enabled else "ВЫКЛ"), Callable(self, "_toggle_shake")))
-	tab_list.add_child(_create_menu_button("КОМПАС: %s" % ("ВКЛ" if show_compass else "ВЫКЛ"), Callable(self, "_toggle_compass")))
-	tab_list.add_child(_create_menu_button("ПОДСКАЗКИ: %s" % ("ВКЛ" if show_hints else "ВЫКЛ"), Callable(self, "_toggle_hints")))
-	tab_list.add_child(_create_menu_button("НИЖНИЙ ХОТБАР 1-5: %s" % ("ВКЛ" if show_bottom_hotbar else "ВЫКЛ"), Callable(self, "_toggle_hotbar")))
-	tab_list.add_child(_create_menu_button("ЭКОНОМИЯ ФОНАРЯ: %s" % ("ВКЛ" if smart_light_saver else "ВЫКЛ"), Callable(self, "_toggle_smart_light")))
-	tab_list.add_child(_create_menu_button("АВТО-ВРАЩЕНИЕ 3D: %s" % ("ВКЛ" if auto_rotate_preview else "ВЫКЛ"), Callable(self, "_toggle_auto_rotate")))
 	tab_list.add_child(_create_menu_button("МУЗЫКА МЕНЮ: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), Callable(self, "_toggle_music")))
-	tab_list.add_child(_create_menu_button("ЗВУКИ И ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), Callable(self, "_toggle_sfx")))
-	tab_list.add_child(_create_menu_button("СБРОСИТЬ НАСТРОЙКИ", Callable(self, "_reset_default_settings")))
+	tab_list.add_child(_create_menu_button("ЗВУКИ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), Callable(self, "_toggle_sfx")))
 
 
 func _create_menu_button(caption: String, callback: Callable) -> Button:
@@ -3341,7 +3184,7 @@ func _refresh_menu_header() -> void:
 		daily_banner.text = "ЗАДАНИЕ ДНЯ: " + _get_daily_text()
 	if continue_btn != null:
 		continue_btn.disabled = not has_active_run
-		continue_btn.text = "2. ПРОДОЛЖИТЬ" if has_active_run else "2. ПРОДОЛЖИТЬ (НЕТ)"
+		continue_btn.text = "ПРОДОЛЖИТЬ" if has_active_run else "ПРОДОЛЖИТЬ (НЕТ)"
 
 
 # ==================== МАТЕРИАЛЫ И ПРОЦЕДУРНЫЕ HD-ТЕКСТУРЫ ====================
