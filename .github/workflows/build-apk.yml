@@ -98,7 +98,7 @@ jobs:
           architectures/armeabi-v7a=false
           architectures/x86_64=false
           architectures/x86=false
-          screen/orientation=1
+          screen/orientation=0
           screen/immersive_mode=true
           screen/support_small=true
           screen/support_normal=true
