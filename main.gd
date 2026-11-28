@@ -9,7 +9,7 @@ const TILE_SIZE: float = 4.0
 const MAP_SIZE: int = 15
 const ROOF_HEIGHT: float = 4.2
 const SAVE_PATH: String = "user://save.cfg"
-const GAME_VERSION: String = "v3.4.0-dark-cast"
+const GAME_VERSION: String = "1.0"
 const SLOT_NAMES: Array[String] = ["Шприц", "Аптечка", "EMP", "Батарея", "Флэр"]
 const SLOT_SHORT: Array[String] = ["ШПРИЦ", "АПТЕЧКА", "EMP", "БАТАРЕЯ", "ФЛЭР"]
 const VIEW_CONE_COS: float = 0.62
@@ -253,16 +253,16 @@ const ENEMY_SKINS: Dictionary = {
 
 const NEWS_ITEMS: Array[Dictionary] = [
 	{
-		"version": "Обновление 3.4",
+		"version": "Версия 1.0",
 		"date": "29.11.2026",
-		"title": "Охранник, Руфер, Диггер: новые модели и поведение",
-		"body": "Охрана ходит ночным патрулём с лучом фонаря, поднимает тревогу и зовёт других. Руфер замирает под лучом и прыгает на шум. Диггер осторожно подкрадывается и пятится от яркого света. Исправлены повороты рук и пути врагов по сетке."
+		"title": "Релиз 1.0: исправил видимость карт и добавил 10 новых функций",
+		"body": "Я переработал освещение и туман на всех картах, чтобы локации и объекты всегда читались чётко. Я добавил тактический рывок, пульс-сканер с азимутом, второе дыхание при критическом HP, систему рангов S-C, динамические импульсы среды, индикатор угрозы, быстрый цикл слотов и статистику вылазок."
 	},
 	{
-		"version": "Обновление 3.3",
+		"version": "Версия 0.9",
 		"date": "28.11.2026",
-		"title": "Детальная анатомия человека и охранника + APK без ПК",
-		"body": "Улучшены подбородки, уши, носы, глаза и веки, талия и ноги со стопами у человека и охранника, плюс добавлена инструкция по сборке APK без компьютера."
+		"title": "Я собрал модели Охранника, Руфера и Диггера + 3D-меню",
+		"body": "Я сделал процедурные 3D-риги с детализацией, фонарями и поведением под лучом света и шум, а также добавил 3D-предпросмотр и примерку скинов в меню."
 	}
 ]
 
@@ -487,6 +487,8 @@ var state: GameState = GameState.MENU
 var biome: Biome = Biome.BUNKER
 var difficulty: Difficulty = Difficulty.NORMAL
 var coins: int = 150
+var total_runs: int = 0
+var total_wins: int = 0
 var sensitivity: float = 0.0028
 var fov_setting: float = 74.0
 var camera_shake_enabled: bool = true
@@ -520,6 +522,7 @@ var daily_claimed: bool = false
 
 var level_root: Node3D
 var level_env: WorldEnvironment
+var level_sun: DirectionalLight3D
 var player: CharacterBody3D
 var head: Node3D
 var camera: Camera3D
@@ -545,6 +548,10 @@ var status_timer: float = 0.0
 var status_message: String = ""
 var flashlight_on: bool = true
 var beacon_flash_timer: float = 0.0
+var dash_timer: float = 0.0
+var dash_cooldown: float = 0.0
+var pulse_timer: float = 0.0
+var second_wind_available: bool = true
 var hiding: bool = false
 var hide_timer: float = 0.0
 var hide_anchor_pos: Vector3 = Vector3.ZERO
@@ -556,7 +563,7 @@ var fear_level: float = 0.0
 var jumpscare_cooldown: float = 0.0
 var blood_alpha: float = 0.0
 var camera_shake: float = 0.0
-var event_timer: float = 22.0
+var event_timer: float = 20.0
 var blackout_timer: float = 0.0
 var scan_cooldown: float = 0.0
 
@@ -596,8 +603,8 @@ var action_quick_heal: Button
 var action_find_locker: Button
 var action_quiet: Button
 var action_beacon: Button
-var action_sprint: Button
-var action_crouch: Button
+var action_dash: Button
+var action_cycle_slot: Button
 var action_inv: Button
 var action_pause: Button
 var pause_panel: PanelContainer
@@ -682,6 +689,9 @@ func _process(delta: float) -> void:
 	blackout_timer = maxf(0.0, blackout_timer - delta)
 	scan_cooldown = maxf(0.0, scan_cooldown - delta)
 	beacon_flash_timer = maxf(0.0, beacon_flash_timer - delta)
+	dash_timer = maxf(0.0, dash_timer - delta)
+	dash_cooldown = maxf(0.0, dash_cooldown - delta)
+	pulse_timer = maxf(0.0, pulse_timer - delta)
 	blood_alpha = maxf(0.0, blood_alpha - delta * 0.55)
 	fear_level = maxf(0.0, fear_level - delta * 0.45)
 	camera_shake = maxf(0.0, camera_shake - delta * 2.4)
@@ -689,6 +699,14 @@ func _process(delta: float) -> void:
 	if bleeding:
 		hp = maxf(0.0, hp - delta * 0.9)
 		blood_alpha = maxf(blood_alpha, 0.22 + sin(world_clock * 6.0) * 0.07)
+
+	# Функция 3: Второе дыхание при критическом здоровье
+	if second_wind_available and hp > 0.0 and hp <= 20.0:
+		second_wind_available = false
+		invulnerability = maxf(invulnerability, 2.2)
+		stamina = maxf(stamina, 65.0)
+		dash_cooldown = 0.0
+		_set_status("ВТОРОЕ ДЫХАНИЕ! Адреналин и защита активированы.", 2.8)
 
 	if hp <= 0.0:
 		_finish(false)
@@ -698,6 +716,7 @@ func _process(delta: float) -> void:
 	_update_player(delta)
 	_update_monsters(delta)
 	_update_flashlight(delta)
+	_update_pulse_markers(delta)
 	_update_hud()
 
 
@@ -712,9 +731,7 @@ func _input(event: InputEvent) -> void:
 			KEY_ESCAPE:
 				if state == GameState.PLAYING:
 					_pause_game()
-				elif state == GameState.PAUSED:
-					_resume_game()
-				elif state == GameState.INVENTORY:
+				elif state == GameState.PAUSED or state == GameState.INVENTORY:
 					_resume_game()
 			KEY_E:
 				_toggle_hide()
@@ -736,6 +753,12 @@ func _input(event: InputEvent) -> void:
 				_toggle_quiet_step()
 			KEY_V:
 				_trigger_beacon_flash()
+			KEY_SHIFT:
+				if state == GameState.PLAYING:
+					_trigger_dash()
+			KEY_TAB:
+				if state == GameState.PLAYING:
+					_cycle_active_slot()
 			KEY_I:
 				if state == GameState.INVENTORY:
 					_resume_game()
@@ -945,6 +968,8 @@ func _add_achievement_progress(ach_id: String, amount: int = 1) -> void:
 func _save_game() -> void:
 	var cfg := ConfigFile.new()
 	cfg.set_value("player", "coins", coins)
+	cfg.set_value("player", "total_runs", total_runs)
+	cfg.set_value("player", "total_wins", total_wins)
 	cfg.set_value("player", "owned_skins", owned_skins)
 	cfg.set_value("player", "selected_char_skin", selected_char_skin)
 	cfg.set_value("player", "selected_guard_skin", selected_guard_skin)
@@ -982,6 +1007,8 @@ func _load_save() -> void:
 		_roll_daily_task()
 		return
 	coins = int(cfg.get_value("player", "coins", 150))
+	total_runs = int(cfg.get_value("player", "total_runs", 0))
+	total_wins = int(cfg.get_value("player", "total_wins", 0))
 	var loaded_owned: Variant = cfg.get_value("player", "owned_skins", owned_skins)
 	if loaded_owned is Array:
 		owned_skins.clear()
@@ -1072,6 +1099,7 @@ func _start_game() -> void:
 	_clear_try_on_silent()
 	state = GameState.PLAYING
 	has_active_run = true
+	total_runs += 1
 	saved_biome = int(biome)
 	saved_difficulty = int(difficulty)
 	_save_game()
@@ -1094,6 +1122,10 @@ func _start_game() -> void:
 	run_time = 0.0
 	fuses = 0
 	generator_active = false
+	second_wind_available = true
+	dash_timer = 0.0
+	dash_cooldown = 0.0
+	pulse_timer = 0.0
 	hiding = false
 	hide_timer = 0.0
 	invulnerability = 0.0
@@ -1156,16 +1188,32 @@ func _return_to_menu_from_run() -> void:
 	_show_menu()
 
 
+func _compute_run_rank(won: bool) -> String:
+	if not won:
+		return "F"
+	var score: float = hp + fuses * 25.0 - run_time * 0.35
+	if score >= 150.0:
+		return "S"
+	elif score >= 115.0:
+		return "A"
+	elif score >= 80.0:
+		return "B"
+	return "C"
+
+
 func _finish(won: bool) -> void:
 	state = GameState.WON if won else GameState.LOST
 	has_active_run = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var cfg: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
 	var mul: float = float(cfg.get("reward_mul", 1.0))
-	var earned: int = int(round((120.0 + fuses * 35.0 + maxf(0.0, 120.0 - run_time * 0.4)) * mul)) if won else int(round((25.0 + fuses * 20.0) * mul))
+	var rank: String = _compute_run_rank(won)
+	var rank_bonus: float = 40.0 if rank == "S" else (25.0 if rank == "A" else (10.0 if rank == "B" else 0.0))
+	var earned: int = int(round((120.0 + fuses * 35.0 + rank_bonus) * mul)) if won else int(round((25.0 + fuses * 20.0) * mul))
 	coins += earned
 
 	if won:
+		total_wins += 1
 		_add_achievement_progress("first_escape", 1)
 		_add_achievement_progress("survivor_vet", 1)
 		_advance_daily("escapes", 1)
@@ -1178,13 +1226,13 @@ func _finish(won: bool) -> void:
 		var title_lbl := end_panel.get_node_or_null("VBox/Title") as Label
 		var info_lbl := end_panel.get_node_or_null("VBox/Info") as Label
 		if title_lbl != null:
-			title_lbl.text = "ВЫХОД ПОДТВЕРЖДЁН" if won else "СИГНАЛ ПОТЕРЯН"
+			title_lbl.text = "ВЫХОД ПОДТВЕРЖДЁН [РАНГ %s]" % rank if won else "СИГНАЛ ПОТЕРЯН [РАНГ %s]" % rank
 			title_lbl.add_theme_color_override("font_color", Color(0.35, 0.95, 0.55) if won else Color(0.95, 0.25, 0.30))
 		if info_lbl != null:
 			info_lbl.text = "Время: %.1f сек | Предохранители: %d/3 | Награда: +%d монет (Всего: %d)" % [run_time, fuses, earned, coins]
 
 
-# ==================== ПОСТРОЕНИЕ 3D-УРОВНЯ ====================
+# ==================== ПОСТРОЕНИЕ 3D-УРОВНЯ (ИСПРАВЛЕНА ВИДИМОСТЬ) ====================
 
 func _build_level() -> void:
 	if level_root != null and is_instance_valid(level_root):
@@ -1199,28 +1247,35 @@ func _build_level() -> void:
 	level_root.name = "LevelRoot"
 	add_child(level_root)
 
+	# Умное окружение: видимый свет + умеренный туман, чтобы ничего не тонуло в сплошной заливке
 	level_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_energy = 0.72
 	env.fog_enabled = true
-	env.fog_density = 0.048 if biome == Biome.BUNKER else 0.062
+	env.fog_mode = Environment.FOG_MODE_DEPTH
+	env.fog_light_energy = 0.65
+	env.fog_density = 0.022 if biome == Biome.BUNKER else 0.026
 	if biome == Biome.BUNKER:
-		env.background_color = Color(0.03, 0.04, 0.06)
-		env.fog_light_color = Color(0.11, 0.15, 0.22)
+		env.background_color = Color(0.06, 0.08, 0.12)
+		env.ambient_light_color = Color(0.45, 0.55, 0.72)
+		env.fog_light_color = Color(0.14, 0.19, 0.28)
 	else:
-		env.background_color = Color(0.02, 0.04, 0.02)
-		env.fog_light_color = Color(0.10, 0.17, 0.12)
+		env.background_color = Color(0.05, 0.09, 0.06)
+		env.ambient_light_color = Color(0.38, 0.54, 0.42)
+		env.fog_light_color = Color(0.12, 0.20, 0.15)
 	level_env.environment = env
 	level_root.add_child(level_env)
 
-	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48.0, 32.0, 0.0)
-	sun.light_energy = 0.65 if biome == Biome.BUNKER else 0.45
-	sun.light_color = Color(0.70, 0.80, 0.96) if biome == Biome.BUNKER else Color(0.55, 0.78, 0.62)
-	sun.shadow_enabled = false
-	level_root.add_child(sun)
+	level_sun = DirectionalLight3D.new()
+	level_sun.rotation_degrees = Vector3(-52.0, 28.0, 0.0)
+	level_sun.light_energy = 1.35 if biome == Biome.BUNKER else 1.15
+	level_sun.light_color = Color(0.84, 0.90, 1.0) if biome == Biome.BUNKER else Color(0.76, 0.92, 0.80)
+	level_sun.shadow_enabled = false
+	level_root.add_child(level_sun)
 
-	# Генерация сетки 15x15 (0 = пол, 1 = стена)
+	# Генерация сетки 15x15 с гарантированно открытым стартовым пространством и путями
 	grid.clear()
 	for y in range(MAP_SIZE):
 		var row := PackedInt32Array()
@@ -1228,23 +1283,31 @@ func _build_level() -> void:
 		for x in range(MAP_SIZE):
 			if x == 0 or y == 0 or x == MAP_SIZE - 1 or y == MAP_SIZE - 1:
 				row[x] = 1
+			elif x <= 3 and y <= 3:
+				row[x] = 0
+			elif x >= MAP_SIZE - 4 and y >= MAP_SIZE - 4:
+				row[x] = 0
 			elif x % 2 == 0 and y % 2 == 0:
-				row[x] = 1 if rng.randf() < 0.72 else 0
+				row[x] = 1 if rng.randf() < 0.65 else 0
 			else:
-				row[x] = 1 if rng.randf() < 0.18 else 0
+				row[x] = 1 if rng.randf() < 0.14 else 0
 		grid.append(row)
 
-	# Гарантируем проходимый коридор в центре и вокруг старта
 	var start_cell := Vector2i(1, 1)
-	grid[1][1] = 0
-	grid[1][2] = 0
-	grid[2][1] = 0
-	grid[MAP_SIZE - 2][MAP_SIZE - 2] = 0
-	grid[MAP_SIZE - 2][MAP_SIZE - 3] = 0
-	grid[MAP_SIZE - 3][MAP_SIZE - 2] = 0
-
-	var floor_mat := _mat_hd(Color(0.12, 0.13, 0.16) if biome == Biome.BUNKER else Color(0.09, 0.12, 0.08), "metal_plate" if biome == Biome.BUNKER else "cloth", 0.75, 0.25 if biome == Biome.BUNKER else 0.05)
-	var wall_mat := _mat_hd(Color(0.18, 0.20, 0.25) if biome == Biome.BUNKER else Color(0.13, 0.16, 0.12), "metal_plate" if biome == Biome.BUNKER else "chitin", 0.68, 0.30 if biome == Biome.BUNKER else 0.10)
+	var floor_mat := _mat_hd(
+		Color(0.18, 0.20, 0.25) if biome == Biome.BUNKER else Color(0.14, 0.20, 0.13),
+		"metal_plate" if biome == Biome.BUNKER else "cloth",
+		0.65,
+		0.32 if biome == Biome.BUNKER else 0.06,
+		Color(0.28, 0.34, 0.42) if biome == Biome.BUNKER else Color(0.22, 0.30, 0.20)
+	)
+	var wall_mat := _mat_hd(
+		Color(0.26, 0.30, 0.38) if biome == Biome.BUNKER else Color(0.20, 0.26, 0.18),
+		"metal_plate" if biome == Biome.BUNKER else "chitin",
+		0.58,
+		0.38 if biome == Biome.BUNKER else 0.12,
+		Color(0.85, 0.55, 0.18) if biome == Biome.BUNKER else Color(0.32, 0.46, 0.28)
+	)
 
 	var floor_mi := MeshInstance3D.new()
 	var floor_box := BoxMesh.new()
@@ -1263,14 +1326,25 @@ func _build_level() -> void:
 	floor_body.position = floor_mi.position
 	level_root.add_child(floor_body)
 
-	# На карте BUNKER добавляем верхнюю крышу/руф над частью сектора
+	# Навигационные маяки на полу (полосы разметки / столбики), чтобы игрок сразу видел глубину и направление
+	var strip_mat := _material(Color(0.92, 0.62, 0.18) if biome == Biome.BUNKER else Color(0.42, 0.78, 0.52), true)
+	for k in range(1, 5):
+		var marker := MeshInstance3D.new()
+		var m_box := BoxMesh.new()
+		m_box.size = Vector3(0.25, 0.06, 1.4)
+		marker.mesh = m_box
+		var wp := _cell_to_world(Vector2i(1, 1 + k), 0.03)
+		marker.position = wp
+		marker.material_override = strip_mat
+		level_root.add_child(marker)
+
 	if biome == Biome.BUNKER:
 		deck_cell = Vector2i(3, 3)
 		var roof_mi := MeshInstance3D.new()
 		var roof_box := BoxMesh.new()
-		roof_box.size = Vector3(TILE_SIZE * 5.0, 0.35, TILE_SIZE * 5.0)
+		roof_box.size = Vector3(TILE_SIZE * 4.0, 0.35, TILE_SIZE * 4.0)
 		roof_mi.mesh = roof_box
-		roof_mi.position = Vector3(TILE_SIZE * 5.0, ROOF_HEIGHT, TILE_SIZE * 5.0)
+		roof_mi.position = Vector3(TILE_SIZE * 9.0, ROOF_HEIGHT, TILE_SIZE * 9.0)
 		roof_mi.material_override = wall_mat
 		level_root.add_child(roof_mi)
 
@@ -1299,7 +1373,6 @@ func _build_level() -> void:
 				if Vector2i(x, y) != start_cell:
 					free_cells.append(Vector2i(x, y))
 
-	# Настраиваем AStarGrid2D
 	astar.region = Rect2i(0, 0, MAP_SIZE, MAP_SIZE)
 	astar.cell_size = Vector2(TILE_SIZE, TILE_SIZE)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
@@ -1316,26 +1389,32 @@ func _build_level() -> void:
 		locker_positions.append(p)
 		var locker := MeshInstance3D.new()
 		var l_box := BoxMesh.new()
-		l_box.size = Vector3(1.1, 2.2, 1.1)
+		l_box.size = Vector3(1.2, 2.2, 1.2)
 		locker.mesh = l_box
 		locker.position = Vector3(p.x, 1.1, p.z)
-		locker.material_override = _mat_hd(Color(0.24, 0.30, 0.38), "metal_plate", 0.45, 0.65)
+		locker.material_override = _mat_hd(Color(0.30, 0.40, 0.52), "metal_plate", 0.42, 0.65)
 		level_root.add_child(locker)
 
 	for f_idx in range(3):
 		var fc: Vector2i = _pick_free_cell()
-		var fp: Vector3 = _cell_to_world(fc, 0.7)
+		var fp: Vector3 = _cell_to_world(fc, 0.85)
 		fuse_positions.append(fp)
 		var f_node := Node3D.new()
 		f_node.position = fp
 		var f_mesh := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.22
-		cyl.bottom_radius = 0.22
-		cyl.height = 0.65
+		cyl.top_radius = 0.28
+		cyl.bottom_radius = 0.28
+		cyl.height = 0.8
 		f_mesh.mesh = cyl
 		f_mesh.material_override = _material(Color(0.25, 0.88, 1.0), true)
 		f_node.add_child(f_mesh)
+		var f_light := OmniLight3D.new()
+		f_light.light_color = Color(0.25, 0.88, 1.0)
+		f_light.light_energy = 1.6
+		f_light.omni_range = 7.5
+		f_light.shadow_enabled = false
+		f_node.add_child(f_light)
 		level_root.add_child(f_node)
 		active_fuses.append(f_node)
 
@@ -1343,20 +1422,34 @@ func _build_level() -> void:
 	generator_pos = _cell_to_world(gen_cell, 0.0)
 	var gen_mesh := MeshInstance3D.new()
 	var g_box := BoxMesh.new()
-	g_box.size = Vector3(1.6, 1.4, 1.6)
+	g_box.size = Vector3(1.7, 1.5, 1.7)
 	gen_mesh.mesh = g_box
-	gen_mesh.position = Vector3(generator_pos.x, 0.7, generator_pos.z)
+	gen_mesh.position = Vector3(generator_pos.x, 0.75, generator_pos.z)
 	generator_lamp_mat = _material(Color(0.95, 0.55, 0.12), true)
 	gen_mesh.material_override = generator_lamp_mat
+	var gen_light := OmniLight3D.new()
+	gen_light.position = Vector3(generator_pos.x, 2.0, generator_pos.z)
+	gen_light.light_color = Color(0.95, 0.55, 0.12)
+	gen_light.light_energy = 2.0
+	gen_light.omni_range = 9.0
+	gen_light.shadow_enabled = false
+	level_root.add_child(gen_light)
 	level_root.add_child(gen_mesh)
 
 	exit_pos_world = _cell_to_world(Vector2i(MAP_SIZE - 2, MAP_SIZE - 2), 0.0)
 	var exit_mesh := MeshInstance3D.new()
 	var e_box := BoxMesh.new()
-	e_box.size = Vector3(2.2, 2.8, 0.5)
+	e_box.size = Vector3(2.3, 2.9, 0.6)
 	exit_mesh.mesh = e_box
-	exit_mesh.position = Vector3(exit_pos_world.x, 1.4, exit_pos_world.z)
+	exit_mesh.position = Vector3(exit_pos_world.x, 1.45, exit_pos_world.z)
 	exit_mesh.material_override = _material(Color(0.20, 0.90, 0.45), true)
+	var exit_light := OmniLight3D.new()
+	exit_light.position = Vector3(exit_pos_world.x, 2.4, exit_pos_world.z)
+	exit_light.light_color = Color(0.20, 0.90, 0.45)
+	exit_light.light_energy = 2.2
+	exit_light.omni_range = 9.5
+	exit_light.shadow_enabled = false
+	level_root.add_child(exit_light)
 	level_root.add_child(exit_mesh)
 
 	_setup_level_player(start_cell)
@@ -1376,7 +1469,7 @@ func _world_to_cell(pos: Vector3) -> Vector2i:
 
 func _pick_free_cell() -> Vector2i:
 	if free_cells.is_empty():
-		return Vector2i(3, 3)
+		return Vector2i(5, 5)
 	var idx: int = rng.randi_range(0, free_cells.size() - 1)
 	var c: Vector2i = free_cells[idx]
 	free_cells.remove_at(idx)
@@ -1407,9 +1500,9 @@ func _setup_level_player(start_cell: Vector2i) -> void:
 
 	flashlight = SpotLight3D.new()
 	flashlight.position = Vector3(0.18, -0.14, -0.1)
-	flashlight.spot_range = 20.0 + float(upgrades.get("flash", 1)) * 2.5
-	flashlight.spot_angle = 36.0
-	flashlight.light_energy = 3.4
+	flashlight.spot_range = 24.0 + float(upgrades.get("flash", 1)) * 2.5
+	flashlight.spot_angle = 40.0
+	flashlight.light_energy = 4.2
 	flashlight.light_color = Color(1.0, 0.94, 0.82)
 	flashlight.shadow_enabled = false
 	camera.add_child(flashlight)
@@ -1446,11 +1539,20 @@ func _update_random_events(delta: float) -> void:
 	if event_timer <= 0.0:
 		event_timer = rng.randf_range(20.0, 32.0)
 		if rng.randf() < 0.5:
-			blackout_timer = 5.5
-			_set_status("СБОЙ ПИТАНИЯ! Временное затемнение.", 3.0)
+			blackout_timer = 4.0
+			_set_status("ИМПУЛЬС СРЕДЫ! Кратковременный скачок питания.", 2.8)
 		else:
-			_alert_nearest_enemies(player.global_position if player != null else Vector3.ZERO, 16.0)
-			_set_status("Тревожный сигнал в комплексе! Враги насторожились.", 3.0)
+			_alert_nearest_enemies(player.global_position if player != null else Vector3.ZERO, 15.0)
+			_set_status("Сигнальный импульс! Патрули насторожились.", 2.8)
+
+
+func _update_pulse_markers(delta: float) -> void:
+	if pulse_timer <= 0.0:
+		return
+	var s: float = 1.0 + sin(world_clock * 16.0) * 0.25
+	for fn in active_fuses:
+		if fn != null and is_instance_valid(fn):
+			fn.scale = Vector3.ONE * s
 
 
 func _update_player(delta: float) -> void:
@@ -1461,7 +1563,7 @@ func _update_player(delta: float) -> void:
 		hide_timer += delta
 		player.global_position = player.global_position.lerp(hide_anchor_pos, delta * 12.0)
 		noise_percent = 0.0
-		stamina = minf(100.0, stamina + delta * 16.0)
+		stamina = minf(100.0, stamina + delta * 18.0)
 		if hide_timer > 0.2 and int(hide_timer) % 4 == 0:
 			_add_achievement_progress("ghost", 1)
 			_advance_daily("hides", 1)
@@ -1484,11 +1586,13 @@ func _update_player(delta: float) -> void:
 	var want_sprint: bool = (sprint_pressed or Input.is_key_pressed(KEY_SHIFT)) and input_vec.y > 0.1 and stamina > 4.0 and not crouch_pressed
 	var want_crouch: bool = crouch_pressed or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)
 
-	var speed: float = 4.3
-	if want_crouch:
-		speed = 2.1
+	var speed: float = 4.6
+	if dash_timer > 0.0:
+		speed = 11.5
+	elif want_crouch:
+		speed = 2.2
 	elif want_sprint:
-		speed = 7.1
+		speed = 7.4
 
 	var forward: Vector3 = -player.global_transform.basis.z
 	forward.y = 0.0
@@ -1498,6 +1602,8 @@ func _update_player(delta: float) -> void:
 	right = right.normalized()
 
 	var wish_dir: Vector3 = (forward * input_vec.y + right * input_vec.x)
+	if dash_timer > 0.0 and wish_dir.length() < 0.1:
+		wish_dir = forward
 	if wish_dir.length() > 1.0:
 		wish_dir = wish_dir.normalized()
 
@@ -1510,13 +1616,13 @@ func _update_player(delta: float) -> void:
 
 	player.move_and_slide()
 
-	if want_sprint and wish_dir.length() > 0.1:
-		stamina = maxf(0.0, stamina - delta * 22.0)
+	if want_sprint and wish_dir.length() > 0.1 and dash_timer <= 0.0:
+		stamina = maxf(0.0, stamina - delta * 20.0)
 	else:
-		stamina = minf(100.0, stamina + delta * (14.0 if want_crouch else 11.0))
+		stamina = minf(100.0, stamina + delta * (15.0 if want_crouch else 12.0))
 
 	var stealth_lv: int = int(upgrades.get("stealth", 1))
-	var base_noise: float = wish_dir.length() * (85.0 if want_sprint else (14.0 if want_crouch else 42.0))
+	var base_noise: float = wish_dir.length() * (82.0 if want_sprint else (12.0 if want_crouch else 38.0))
 	if quiet_step_mode:
 		base_noise *= 0.35
 	base_noise *= maxf(0.45, 1.0 - (stealth_lv - 1) * 0.10)
@@ -1530,7 +1636,6 @@ func _update_player(delta: float) -> void:
 			if noise_percent > 35.0:
 				_alert_nearest_enemies(player.global_position, 9.5 + noise_percent * 0.06)
 
-	# Тряска камеры
 	if camera != null:
 		var shake_offset := Vector3.ZERO
 		if camera_shake > 0.01 and camera_shake_enabled:
@@ -1575,12 +1680,10 @@ func _update_monsters(delta: float) -> void:
 		var dist: float = to_player.length()
 		closest_dist = minf(closest_dist, dist)
 
-		# Проверяем, светит ли игрок лучом фонаря на врага
 		var forward_cam: Vector3 = -camera.global_transform.basis.z if camera != null else Vector3.FORWARD
 		var dir_from_cam: Vector3 = (m.global_position - camera.global_position).normalized() if camera != null else Vector3.FORWARD
 		m.lit_by_player = flashlight_on and battery > 1.0 and dist < 14.0 and forward_cam.dot(dir_from_cam) > 0.78
 
-		# Проверка видимости игрока (если не спрятан в шкафчике)
 		var can_see: bool = false
 		if not hiding and dist <= m.detect_range:
 			var flat_dir: Vector3 = Vector3(to_player.x, 0.0, to_player.z).normalized()
@@ -1608,7 +1711,6 @@ func _update_monsters(delta: float) -> void:
 				m.ai_state = MonsterUnit.ST_SEARCH
 				m.search_timer = 5.0
 
-		# Особенности поведения Руфера и Диггера под лучом
 		if m.freeze_timer > 0.0:
 			m.freeze_timer = maxf(0.0, m.freeze_timer - delta)
 			m.velocity = Vector3.ZERO
@@ -1639,7 +1741,6 @@ func _update_monsters(delta: float) -> void:
 			m.retreat_timer = 1.6
 			continue
 
-		# Прыжок Руфера-Тени при сближении
 		if m.kind == "roofer" and m.ai_state == MonsterUnit.ST_CHASE and dist < 5.2 and dist > 2.0 and m.leap_cd <= 0.0:
 			m.leap_time = 0.35
 			m.leap_cd = 3.8
@@ -1648,7 +1749,6 @@ func _update_monsters(delta: float) -> void:
 		if m.leap_time > 0.0:
 			m.leap_time = maxf(0.0, m.leap_time - delta)
 
-		# Выбор цели движения
 		var goal_pos: Vector3 = m.global_position
 		var move_spd: float = m.patrol_speed
 
@@ -1692,7 +1792,6 @@ func _update_monsters(delta: float) -> void:
 
 		m.move_and_slide()
 
-		# Анти-застревание
 		if m.global_position.distance_to(m.last_pos) < 0.15 and to_goal.length() > 0.5:
 			m.stuck_timer += delta
 			if m.stuck_timer > 1.4:
@@ -1702,7 +1801,6 @@ func _update_monsters(delta: float) -> void:
 			m.stuck_timer = 0.0
 		m.last_pos = m.global_position
 
-		# Атака игрока
 		if not hiding and dist <= m.attack_range and m.attack_cooldown <= 0.0 and invulnerability <= 0.0:
 			m.attack_cooldown = cd_base
 			m.attack_anim_timer = 0.45
@@ -1775,9 +1873,9 @@ func _update_flashlight(delta: float) -> void:
 	if flashlight == null:
 		return
 	var bat_lv: int = int(upgrades.get("battery", 1))
-	var drain: float = (1.35 if flashlight_on else -1.8) / (1.0 + (bat_lv - 1) * 0.22)
-	if smart_light_saver and flashlight_on and noise_percent < 5.0 and not hiding:
-		drain *= 0.65
+	var drain: float = (1.15 if flashlight_on else -1.8) / (1.0 + (bat_lv - 1) * 0.22)
+	if smart_light_saver and flashlight_on and (noise_percent < 5.0 or hiding):
+		drain *= 0.55
 
 	if flashlight_on and battery > 0.0:
 		battery = maxf(0.0, battery - drain * delta)
@@ -1785,14 +1883,14 @@ func _update_flashlight(delta: float) -> void:
 			flashlight_on = false
 			_set_status("Батарея фонаря разряжена!", 2.2)
 	else:
-		battery = minf(100.0, battery + absf(drain) * delta * 0.6)
+		battery = minf(100.0, battery + absf(drain) * delta * 0.65)
 
 	var active_light: bool = flashlight_on and battery > 0.0 and blackout_timer <= 0.0
 	flashlight.visible = active_light
 	if active_light and battery < 15.0:
-		flashlight.light_energy = 1.6 + sin(world_clock * 28.0) * 1.1
+		flashlight.light_energy = 2.0 + sin(world_clock * 28.0) * 1.1
 	else:
-		flashlight.light_energy = 3.4
+		flashlight.light_energy = 4.2
 
 
 func _toggle_flashlight() -> void:
@@ -1815,14 +1913,14 @@ func _toggle_hide() -> void:
 		return
 
 	var best_pos: Vector3 = Vector3.ZERO
-	var best_dist: float = 3.4
+	var best_dist: float = 3.8
 	for lp in locker_positions:
 		var d: float = player.global_position.distance_to(lp)
 		if d <= best_dist:
 			best_dist = d
 			best_pos = lp
 
-	if best_dist <= 3.4:
+	if best_dist <= 3.8:
 		hiding = true
 		hide_timer = 0.0
 		hide_anchor_pos = Vector3(best_pos.x, player.global_position.y, best_pos.z)
@@ -1835,10 +1933,9 @@ func _collect_nearby_items() -> void:
 	if state != GameState.PLAYING or player == null:
 		return
 
-	# Подбор предохранителей
 	for i in range(active_fuses.size() - 1, -1, -1):
 		var fn: Node3D = active_fuses[i]
-		if fn != null and is_instance_valid(fn) and player.global_position.distance_to(fn.global_position) < 2.8:
+		if fn != null and is_instance_valid(fn) and player.global_position.distance_to(fn.global_position) < 3.2:
 			fn.queue_free()
 			active_fuses.remove_at(i)
 			fuses += 1
@@ -1847,8 +1944,7 @@ func _collect_nearby_items() -> void:
 			_set_status("Подобран предохранитель (%d/3)!" % fuses, 2.5)
 			return
 
-	# Активация генератора
-	if not generator_active and player.global_position.distance_to(generator_pos) < 3.2:
+	if not generator_active and player.global_position.distance_to(generator_pos) < 3.5:
 		if fuses >= 3:
 			generator_active = true
 			if generator_lamp_mat != null:
@@ -1859,8 +1955,7 @@ func _collect_nearby_items() -> void:
 			_set_status("Нужно 3 предохранителя (сейчас %d/3)." % fuses, 2.2)
 		return
 
-	# Выход / эвакуация
-	if player.global_position.distance_to(exit_pos_world) < 3.2:
+	if player.global_position.distance_to(exit_pos_world) < 3.5:
 		if generator_active:
 			_finish(true)
 		else:
@@ -1886,23 +1981,50 @@ func _use_emp() -> void:
 	_set_status("EMP-импульс! Оглушено целей: %d" % stunned_count, 2.4)
 
 
+func _get_azimuth_label(from_pos: Vector3, to_pos: Vector3) -> String:
+	var dx: float = to_pos.x - from_pos.x
+	var dz: float = to_pos.z - from_pos.z
+	var deg: float = fposmod(rad_to_deg(atan2(dx, -dz)), 360.0)
+	var dirs: Array[String] = ["С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ"]
+	return dirs[int(round(deg / 45.0)) % 8]
+
+
 func _scan_objective() -> void:
 	if state != GameState.PLAYING or player == null or scan_cooldown > 0.0:
 		return
-	scan_cooldown = 4.0
-	if not generator_active:
-		if fuses < 3:
-			var nearest_d: float = 999.0
-			for fn in active_fuses:
-				if fn != null and is_instance_valid(fn):
-					nearest_d = minf(nearest_d, player.global_position.distance_to(fn.global_position))
-			_set_status("Сканер: до ближайшего предохранителя ~%.1f м" % nearest_d, 2.5)
-		else:
-			var d_gen: float = player.global_position.distance_to(generator_pos)
-			_set_status("Сканер: до генератора ~%.1f м" % d_gen, 2.5)
-	else:
-		var d_exit: float = player.global_position.distance_to(exit_pos_world)
-		_set_status("Сканер: до выхода ~%.1f м" % d_exit, 2.5)
+	scan_cooldown = 3.5
+	pulse_timer = 4.0
+	var goal: Vector3 = exit_pos_world if generator_active else (generator_pos if fuses >= 3 else generator_pos)
+	var label_name: String = "выхода" if generator_active else "генератора"
+	if not generator_active and fuses < 3:
+		var nearest_d: float = 999.0
+		for fn in active_fuses:
+			if fn != null and is_instance_valid(fn):
+				var d: float = player.global_position.distance_to(fn.global_position)
+				if d < nearest_d:
+					nearest_d = d
+					goal = fn.global_position
+		label_name = "предохранителя"
+	var dist: float = player.global_position.distance_to(goal)
+	var az: String = _get_azimuth_label(player.global_position, goal)
+	_set_status("Пульс: до %s ~%.1f м [%s]" % [label_name, dist, az], 2.8)
+
+
+func _trigger_dash() -> void:
+	if state != GameState.PLAYING or hiding or dash_cooldown > 0.0 or stamina < 22.0:
+		return
+	stamina = maxf(0.0, stamina - 22.0)
+	dash_timer = 0.22
+	dash_cooldown = 1.8
+	invulnerability = maxf(invulnerability, 0.28)
+	_set_status("Рывок!", 1.2)
+
+
+func _cycle_active_slot() -> void:
+	if state != GameState.PLAYING:
+		return
+	active_slot = (active_slot + 1) % SLOT_NAMES.size()
+	_use_slot(active_slot)
 
 
 func _quick_heal_or_syringe() -> void:
@@ -1920,9 +2042,13 @@ func _locate_nearest_locker() -> void:
 	if state != GameState.PLAYING or player == null or locker_positions.is_empty():
 		return
 	var best_d: float = 999.0
+	var best_p: Vector3 = locker_positions[0]
 	for lp in locker_positions:
-		best_d = minf(best_d, player.global_position.distance_to(lp))
-	_set_status("Ближайший шкафчик в %.1f м" % best_d, 2.2)
+		var d: float = player.global_position.distance_to(lp)
+		if d < best_d:
+			best_d = d
+			best_p = lp
+	_set_status("Шкафчик в %.1f м [%s]" % [best_d, _get_azimuth_label(player.global_position, best_p)], 2.4)
 
 
 func _toggle_quiet_step() -> void:
@@ -1954,24 +2080,24 @@ func _use_slot(slot_idx: int) -> void:
 		return
 
 	match slot_idx:
-		0: # Шприц: быстрое лечение + адреналин
+		0:
 			inventory[0] = int(inventory[0]) - 1
 			hp = minf(100.0, hp + 28.0)
 			stamina = minf(100.0, stamina + 45.0)
 			_set_status("Использован шприц (+28 HP, выносливость).", 2.0)
-		1: # Аптечка: лечение + остановка кровотечения
+		1:
 			inventory[1] = int(inventory[1]) - 1
 			hp = minf(100.0, hp + 55.0)
 			bleeding = false
 			_set_status("Использована аптечка (+55 HP, кровь остановлена).", 2.2)
-		2: # EMP
+		2:
 			_use_emp()
-		3: # Батарея
+		3:
 			inventory[3] = int(inventory[3]) - 1
 			battery = 100.0
 			flashlight_on = true
 			_set_status("Батарея заряжена до 100%.", 2.0)
-		4: # Флэр: отвлекает врагов в точку перед игроком
+		4:
 			inventory[4] = int(inventory[4]) - 1
 			var flare_pos: Vector3 = player.global_position + (-player.global_transform.basis.z * 5.0) if player != null else Vector3.ZERO
 			_alert_nearest_enemies(flare_pos, 16.0)
@@ -2006,7 +2132,7 @@ func _build_hud() -> void:
 
 	var top_bar := VBoxContainer.new()
 	top_bar.position = Vector2(18, 14)
-	top_bar.size = Vector2(360, 120)
+	top_bar.size = Vector2(390, 130)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top_bar)
 
@@ -2038,8 +2164,8 @@ func _build_hud() -> void:
 
 	var top_right := VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.position = Vector2(-280, 14)
-	top_right.size = Vector2(260, 90)
+	top_right.position = Vector2(-300, 14)
+	top_right.size = Vector2(280, 90)
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top_right)
 
@@ -2055,8 +2181,8 @@ func _build_hud() -> void:
 
 	status_label = Label.new()
 	status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	status_label.position = Vector2(-260, 22)
-	status_label.size = Vector2(520, 44)
+	status_label.position = Vector2(-280, 22)
+	status_label.size = Vector2(560, 44)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.add_theme_font_size_override("font_size", 20)
 	status_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
@@ -2065,11 +2191,10 @@ func _build_hud() -> void:
 	hint_label = Label.new()
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_label.position = Vector2(20, -108)
-	hint_label.size = Vector2(520, 32)
+	hint_label.size = Vector2(560, 32)
 	hint_label.add_theme_font_size_override("font_size", 13)
 	hud_root.add_child(hint_label)
 
-	# Хотбар 1-5
 	hotbar_container = HBoxContainer.new()
 	hotbar_container.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hotbar_container.position = Vector2(20, -68)
@@ -2083,7 +2208,6 @@ func _build_hud() -> void:
 		hotbar_container.add_child(sb)
 		hotbar_buttons.append(sb)
 
-	# Виртуальный джойстик для тач-управления
 	joystick = Control.new()
 	joystick.size = Vector2(144, 144)
 	joystick.visible = false
@@ -2103,11 +2227,10 @@ func _build_hud() -> void:
 	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joystick.add_child(joystick_knob)
 
-	# Кнопки действий справа
 	var act_grid := GridContainer.new()
 	act_grid.columns = 3
 	act_grid.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	act_grid.position = Vector2(-345, -245)
+	act_grid.position = Vector2(-345, -290)
 	act_grid.add_theme_constant_override("separation", 6)
 	hud_root.add_child(act_grid)
 
@@ -2120,10 +2243,12 @@ func _build_hud() -> void:
 	action_find_locker = _create_menu_button("ШКАФ РЯД [Z]", Callable(self, "_locate_nearest_locker"))
 	action_quiet = _create_menu_button("ТИХО [X]", Callable(self, "_toggle_quiet_step"))
 	action_beacon = _create_menu_button("МАЯЧОК [V]", Callable(self, "_trigger_beacon_flash"))
+	action_dash = _create_menu_button("РЫВОК [SHIFT]", Callable(self, "_trigger_dash"))
+	action_cycle_slot = _create_menu_button("СЛОТ [TAB]", Callable(self, "_cycle_active_slot"))
 	action_inv = _create_menu_button("ИНВ [I]", Callable(self, "_open_inventory"))
 	action_pause = _create_menu_button("ПАУЗА", Callable(self, "_pause_game"))
 
-	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_inv, action_pause]:
+	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_dash, action_cycle_slot, action_inv, action_pause]:
 		b.custom_minimum_size = Vector2(108, 42)
 		act_grid.add_child(b)
 
@@ -2140,7 +2265,7 @@ func _set_gameplay_hud_visible(vis: bool) -> void:
 		hotbar_container.visible = vis and show_bottom_hotbar
 	if hint_label != null:
 		hint_label.visible = vis and show_hints
-	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_inv, action_pause]:
+	for b in [action_pickup, action_hide, action_flash, action_emp, action_scan, action_quick_heal, action_find_locker, action_quiet, action_beacon, action_dash, action_cycle_slot, action_inv, action_pause]:
 		if b != null:
 			b.visible = vis
 
@@ -2166,10 +2291,14 @@ func _update_hud() -> void:
 
 	if threat_label != null:
 		var alert_max: float = 0.0
+		var nearest_m: float = 999.0
 		for m in monsters:
 			if m != null and is_instance_valid(m):
 				alert_max = maxf(alert_max, m.alert)
-		threat_label.text = "Шум: %.0f%% | Тревога: %.0f%% | %s" % [noise_percent, alert_max, "В УКРЫТИИ" if hiding else ("КРОВЬ!" if bleeding else "СКРЫТНОСТЬ")]
+				if player != null:
+					nearest_m = minf(nearest_m, player.global_position.distance_to(m.global_position))
+		var threat_txt: String = "%.0f м" % nearest_m if nearest_m < 900.0 else "—"
+		threat_label.text = "Шум: %.0f%% | Тревога: %.0f%% | Угроза: %s" % [noise_percent, alert_max, threat_txt]
 
 	if timer_label != null:
 		timer_label.text = "Время: %.1fс | Монеты: %d" % [run_time, coins]
@@ -2179,16 +2308,17 @@ func _update_hud() -> void:
 		if show_compass and player != null:
 			var goal: Vector3 = exit_pos_world if generator_active else (generator_pos if fuses >= 3 else (fuse_positions[0] if not fuse_positions.is_empty() else generator_pos))
 			var d_goal: float = player.global_position.distance_to(goal)
-			compass_label.text = "Цель: %.0f м" % d_goal
+			compass_label.text = "Цель: %.0f м [%s]" % [d_goal, _get_azimuth_label(player.global_position, goal)]
 
 	if hint_label != null:
 		hint_label.visible = show_hints
-		hint_label.text = "WASD/свайп — движение | G — подобрать/генератор/выход | E — шкаф | F — фонарь"
+		hint_label.text = "WASD/свайп — движение | Shift — рывок | G — подобрать | E — шкаф | R — пульс"
 
 	if hotbar_container != null:
 		hotbar_container.visible = show_bottom_hotbar
 		for i in range(mini(hotbar_buttons.size(), inventory.size())):
-			hotbar_buttons[i].text = "%s: %d" % [SLOT_SHORT[i], int(inventory[i])]
+			var prefix: String = "▶ " if i == active_slot else ""
+			hotbar_buttons[i].text = "%s%s: %d" % [prefix, SLOT_SHORT[i], int(inventory[i])]
 
 
 func _build_pause_panel() -> void:
@@ -2296,10 +2426,13 @@ func _build_menu_3d() -> void:
 	menu_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.03, 0.04, 0.05)
+	env.background_color = Color(0.04, 0.05, 0.07)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.45, 0.52, 0.65)
+	env.ambient_light_energy = 0.65
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.09, 0.12, 0.16)
-	env.fog_density = 0.06
+	env.fog_light_color = Color(0.10, 0.14, 0.20)
+	env.fog_density = 0.035
 	env.glow_enabled = not is_mobile_device
 	env.glow_intensity = 0.65
 	menu_env.environment = env
@@ -2312,7 +2445,7 @@ func _build_menu_3d() -> void:
 	floor_mesh.height = 0.25
 	floor_mi.mesh = floor_mesh
 	floor_mi.position = Vector3(1.15, -0.12, 0.0)
-	var floor_mat := _mat_hd(Color(0.11, 0.12, 0.15), "metal_plate", 0.60, 0.28)
+	var floor_mat := _mat_hd(Color(0.14, 0.16, 0.20), "metal_plate", 0.60, 0.28)
 	floor_mi.material_override = floor_mat
 	menu_world.add_child(floor_mi)
 
@@ -2328,7 +2461,7 @@ func _build_menu_3d() -> void:
 
 	menu_light = DirectionalLight3D.new()
 	menu_light.rotation_degrees = Vector3(-38.0, 24.0, 0.0)
-	menu_light.light_energy = 1.75
+	menu_light.light_energy = 1.85
 	menu_light.shadow_enabled = not is_mobile_device
 	menu_world.add_child(menu_light)
 
@@ -2357,13 +2490,13 @@ func _apply_menu_biome_atmosphere(biome_id: int) -> void:
 		return
 	var env := menu_env.environment
 	if biome_id == 0:
-		env.background_color = Color(0.03, 0.04, 0.05)
-		env.fog_light_color = Color(0.10, 0.14, 0.18)
+		env.background_color = Color(0.04, 0.05, 0.07)
+		env.fog_light_color = Color(0.11, 0.15, 0.21)
 		if menu_light != null:
 			menu_light.light_color = Color(0.84, 0.90, 0.98)
 	else:
-		env.background_color = Color(0.03, 0.05, 0.03)
-		env.fog_light_color = Color(0.12, 0.18, 0.11)
+		env.background_color = Color(0.04, 0.06, 0.04)
+		env.fog_light_color = Color(0.13, 0.19, 0.13)
 		if menu_light != null:
 			menu_light.light_color = Color(0.75, 0.92, 0.72)
 
@@ -2528,15 +2661,15 @@ func _build_menu_ui() -> void:
 	left_box.add_child(title)
 
 	var ver := Label.new()
-	ver.text = "DARK CAST: ОХРАННИК • РУФЕР • ДИГГЕР  •  " + GAME_VERSION
+	ver.text = "DARK CAST: ОХРАННИК • РУФЕР • ДИГГЕР  •  v" + GAME_VERSION
 	ver.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	ver.add_theme_font_size_override("font_size", 11)
 	ver.add_theme_color_override("font_color", Color(0.65, 0.70, 0.78))
 	left_box.add_child(ver)
 
 	coins_header = Label.new()
-	coins_header.text = "МОНЕТЫ: %d" % coins
-	coins_header.add_theme_font_size_override("font_size", 15)
+	coins_header.text = "МОНЕТЫ: %d  |  ПОБЕД: %d/%d" % [coins, total_wins, total_runs]
+	coins_header.add_theme_font_size_override("font_size", 14)
 	coins_header.add_theme_color_override("font_color", Color(0.98, 0.78, 0.22))
 	left_box.add_child(coins_header)
 
@@ -2758,7 +2891,7 @@ func _build_play_setup_content() -> void:
 	_style_panel(info_card, Color(0.08, 0.10, 0.13, 0.9), Color(0.28, 0.36, 0.46, 0.7))
 	tab_list.add_child(info_card)
 	var info_lbl := Label.new()
-	info_lbl.text = "Управление: WASD / джойстик, 1–5 хотбар, E шкафчик, F фонарь, G подобрать, Q EMP, R сканер, Z шкаф рядом, X тихий шаг, V маячок, K анти-застревание."
+	info_lbl.text = "Управление: WASD / джойстик, Shift рывок, 1–5 хотбар, E шкафчик, F фонарь, G подобрать, Q EMP, R пульс, Z шкаф рядом, X тихий шаг, V маячок, K анти-застревание."
 	info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	info_lbl.add_theme_font_size_override("font_size", 13)
 	info_card.add_child(info_lbl)
@@ -3128,6 +3261,24 @@ func _toggle_sfx() -> void:
 	_populate_menu_tab()
 
 
+func _reset_default_settings() -> void:
+	sensitivity = 0.0028
+	fov_setting = 74.0
+	camera_shake_enabled = true
+	show_compass = true
+	show_hints = true
+	show_bottom_hotbar = true
+	smart_light_saver = true
+	auto_rotate_preview = true
+	quiet_step_mode = false
+	music_enabled = true
+	sfx_enabled = true
+	if camera != null:
+		camera.fov = fov_setting
+	_save_game()
+	_populate_menu_tab()
+
+
 func _build_settings_content() -> void:
 	tab_list.add_child(_create_menu_button("ЧУВСТВИТЕЛЬНОСТЬ: %.4f" % sensitivity, Callable(self, "_toggle_sens")))
 	tab_list.add_child(_create_menu_button("УГОЛ ОБЗОРА (FOV): %.0f°" % fov_setting, Callable(self, "_cycle_fov")))
@@ -3139,6 +3290,7 @@ func _build_settings_content() -> void:
 	tab_list.add_child(_create_menu_button("АВТО-ВРАЩЕНИЕ 3D: %s" % ("ВКЛ" if auto_rotate_preview else "ВЫКЛ"), Callable(self, "_toggle_auto_rotate")))
 	tab_list.add_child(_create_menu_button("МУЗЫКА МЕНЮ: %s" % ("ВКЛ" if music_enabled else "ВЫКЛ"), Callable(self, "_toggle_music")))
 	tab_list.add_child(_create_menu_button("ЗВУКИ И ЭФФЕКТЫ: %s" % ("ВКЛ" if sfx_enabled else "ВЫКЛ"), Callable(self, "_toggle_sfx")))
+	tab_list.add_child(_create_menu_button("СБРОСИТЬ НАСТРОЙКИ", Callable(self, "_reset_default_settings")))
 
 
 func _create_menu_button(caption: String, callback: Callable) -> Button:
@@ -3184,7 +3336,7 @@ func _style_panel(panel: PanelContainer, bg: Color, border: Color) -> void:
 
 func _refresh_menu_header() -> void:
 	if coins_header != null:
-		coins_header.text = "МОНЕТЫ: %d" % coins
+		coins_header.text = "МОНЕТЫ: %d  |  ПОБЕД: %d/%d" % [coins, total_wins, total_runs]
 	if daily_banner != null:
 		daily_banner.text = "ЗАДАНИЕ ДНЯ: " + _get_daily_text()
 	if continue_btn != null:
