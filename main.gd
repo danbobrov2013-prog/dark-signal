@@ -1,6 +1,6 @@
 extends Node3D
 
-enum GameState { MENU, PLAYING, PAUSED, INVENTORY, WON, LOST }
+enum GameState { INTRO, MENU, PLAYING, PAUSED, INVENTORY, CUTSCENE, WON, LOST }
 enum Biome { BUNKER, DEAD_FOREST }
 enum Difficulty { EASY, NORMAL, NIGHTMARE }
 enum Rarity { COMMON, RARE, EPIC, LEGENDARY, DEVELOPER }
@@ -9,7 +9,8 @@ const TILE_SIZE: float = 4.0
 const MAP_SIZE: int = 15
 const ROOF_HEIGHT: float = 4.2
 const SAVE_PATH: String = "user://save.cfg"
-const GAME_VERSION: String = "1.0"
+const GAME_VERSION: String = "1.3"
+const STUDIO_NAME: String = "DARK SIGNAL STUDIO"
 const SLOT_NAMES: Array[String] = ["Шприц", "Аптечка", "EMP", "Батарея", "Флэр"]
 const SLOT_SHORT: Array[String] = ["ШПРИЦ", "АПТЕЧКА", "EMP", "БАТАРЕЯ", "ФЛЭР"]
 const SLOT_DESCS: Array[String] = [
@@ -20,20 +21,6 @@ const SLOT_DESCS: Array[String] = [
 	"Отвлекает врагов шумом в точку броска"
 ]
 const VIEW_CONE_COS: float = 0.62
-
-const EXTERNAL_MODELS: Dictionary = {
-	"guard": "",
-	"roofer": "",
-	"digger": "",
-	"monster": ""
-}
-const EXTERNAL_MODEL_SCALE: Dictionary = {"guard": 1.0, "roofer": 1.0, "digger": 1.0, "monster": 1.0}
-const EXTERNAL_MODEL_YAW: Dictionary = {"guard": 0.0, "roofer": 0.0, "digger": 0.0, "monster": 0.0}
-const EXTERNAL_ANIM_NAMES: Dictionary = {
-	"idle": "idle", "walk": "walk", "run": "run", "attack": "attack",
-	"scan": "idle", "freeze": "idle", "stun": "idle", "perch": "idle",
-	"stalk": "walk", "retreat": "walk", "leap": "run"
-}
 
 const DIFFICULTY_CONFIG: Dictionary = {
 	Difficulty.EASY: {
@@ -78,6 +65,24 @@ const RARITY_COLORS: Dictionary = {
 	Rarity.DEVELOPER: Color(0.95, 0.18, 0.28)
 }
 
+const NEWS_ITEMS: Array[Dictionary] = [
+	{
+		"date": "29.11.2026",
+		"title": "Обновление 1.3: Возвращён Онлайн, крутые анимации меню и чистый HUD",
+		"body": "Вернули вкладку Онлайн (Кооп / 4v1 и статус комнат), усилили анимации в главном меню и оставили только нужные кнопки управления вместе с Рывком."
+	},
+	{
+		"date": "25.11.2026",
+		"title": "Переработка карт «Бункер / Подвал» и «Мёртвый лес»",
+		"body": "В подвале появились перекрытия и отсеки, в лесу — стволы деревьев, брёвна и поляны. Освещение усилено для лучшей видимости."
+	},
+	{
+		"date": "20.11.2026",
+		"title": "Приветствие студии, финал-катсцена и тайники",
+		"body": "Добавлено приветствие при запуске, финальная кат-сцена выхода или поражения и бонусные тайники с припасами."
+	}
+]
+
 const SKINS: Array[Dictionary] = [
 	{
 		"id": "roofer_digger",
@@ -87,7 +92,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 0,
 		"desc": "Высотный руфер-диггер с обвязкой, тросом и налобным светом.",
 		"skin_tone": Color(0.76, 0.56, 0.43),
-		"body_color": Color(0.16, 0.22, 0.28),
+		"body_color": Color(0.18, 0.25, 0.33),
 		"accent_color": Color(0.92, 0.48, 0.12),
 		"eye_color": Color(0.22, 0.64, 0.88),
 		"hat": "roofer_rig"
@@ -100,7 +105,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 90,
 		"desc": "Штормовой комплект диггера с респиратором и налобным светом.",
 		"skin_tone": Color(0.72, 0.52, 0.40),
-		"body_color": Color(0.22, 0.25, 0.22),
+		"body_color": Color(0.24, 0.29, 0.25),
 		"accent_color": Color(0.76, 0.54, 0.16),
 		"eye_color": Color(0.32, 0.72, 0.48),
 		"hat": "helmet",
@@ -141,7 +146,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 450,
 		"desc": "Тактический шлем с визором и усиленной бронёй.",
 		"skin_tone": Color(0.69, 0.50, 0.38),
-		"body_color": Color(0.11, 0.13, 0.17),
+		"body_color": Color(0.14, 0.17, 0.22),
 		"accent_color": Color(0.96, 0.70, 0.14),
 		"eye_color": Color(1.0, 0.78, 0.15),
 		"hat": "visor"
@@ -154,7 +159,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 777,
 		"desc": "Эксклюзивный комплект создателя DARK SIGNAL.",
 		"skin_tone": Color(0.75, 0.55, 0.42),
-		"body_color": Color(0.09, 0.09, 0.12),
+		"body_color": Color(0.12, 0.12, 0.16),
 		"accent_color": Color(0.96, 0.16, 0.26),
 		"eye_color": Color(1.0, 0.15, 0.25),
 		"hat": "crown"
@@ -167,7 +172,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 0,
 		"desc": "Патруль охраны с фонарём, тревожным маячком и дубинкой.",
 		"skin_tone": Color(0.74, 0.55, 0.42),
-		"body_color": Color(0.12, 0.16, 0.23),
+		"body_color": Color(0.15, 0.20, 0.28),
 		"accent_color": Color(0.88, 0.66, 0.14),
 		"eye_color": Color(0.95, 0.24, 0.24),
 		"hat": "guard_helmet"
@@ -180,7 +185,7 @@ const SKINS: Array[Dictionary] = [
 		"price": 220,
 		"desc": "Тяжёлый охранник комплекса с забралом и маячком.",
 		"skin_tone": Color(0.70, 0.51, 0.39),
-		"body_color": Color(0.08, 0.10, 0.15),
+		"body_color": Color(0.11, 0.14, 0.20),
 		"accent_color": Color(0.95, 0.45, 0.12),
 		"eye_color": Color(1.0, 0.30, 0.15),
 		"hat": "guard_visor"
@@ -192,10 +197,10 @@ const SKINS: Array[Dictionary] = [
 		"rarity": Rarity.COMMON,
 		"price": 0,
 		"desc": "Хищник с рёбрами, шипами, клыками и когтями.",
-		"skin_tone": Color(0.15, 0.10, 0.12),
-		"body_color": Color(0.15, 0.10, 0.12),
-		"accent_color": Color(0.48, 0.08, 0.09),
-		"eye_color": Color(1.0, 0.14, 0.14),
+		"skin_tone": Color(0.20, 0.14, 0.16),
+		"body_color": Color(0.20, 0.14, 0.16),
+		"accent_color": Color(0.58, 0.12, 0.14),
+		"eye_color": Color(1.0, 0.18, 0.18),
 		"hat": "teeth"
 	},
 	{
@@ -205,8 +210,8 @@ const SKINS: Array[Dictionary] = [
 		"rarity": Rarity.EPIC,
 		"price": 300,
 		"desc": "Рогатый ночной хищник с ледяной фактурой.",
-		"skin_tone": Color(0.40, 0.62, 0.78),
-		"body_color": Color(0.40, 0.62, 0.78),
+		"skin_tone": Color(0.42, 0.65, 0.80),
+		"body_color": Color(0.42, 0.65, 0.80),
 		"accent_color": Color(0.84, 0.94, 0.99),
 		"eye_color": Color(0.25, 0.88, 1.0),
 		"hat": "horns"
@@ -218,8 +223,8 @@ const SKINS: Array[Dictionary] = [
 		"rarity": Rarity.LEGENDARY,
 		"price": 500,
 		"desc": "Древний охотник с рогами и багрово-фиолетовыми глазами.",
-		"skin_tone": Color(0.08, 0.04, 0.10),
-		"body_color": Color(0.08, 0.04, 0.10),
+		"skin_tone": Color(0.14, 0.09, 0.18),
+		"body_color": Color(0.14, 0.09, 0.18),
 		"accent_color": Color(0.78, 0.14, 0.88),
 		"eye_color": Color(0.95, 0.35, 1.0),
 		"hat": "horns"
@@ -235,7 +240,7 @@ const ENEMY_SKINS: Dictionary = {
 		"price": 0,
 		"desc": "Высотный охотник: замирает от луча, срывается на шум и прыгает.",
 		"skin_tone": Color(0.60, 0.46, 0.40),
-		"body_color": Color(0.09, 0.10, 0.13),
+		"body_color": Color(0.13, 0.15, 0.19),
 		"accent_color": Color(0.86, 0.34, 0.08),
 		"eye_color": Color(1.0, 0.22, 0.12),
 		"hat": "roofer_rig",
@@ -249,7 +254,7 @@ const ENEMY_SKINS: Dictionary = {
 		"price": 0,
 		"desc": "Подземный исследователь с фонарём, отступает от яркого света.",
 		"skin_tone": Color(0.58, 0.45, 0.38),
-		"body_color": Color(0.17, 0.16, 0.11),
+		"body_color": Color(0.21, 0.20, 0.15),
 		"accent_color": Color(0.82, 0.58, 0.14),
 		"eye_color": Color(1.0, 0.72, 0.20),
 		"hat": "helmet",
@@ -303,6 +308,7 @@ class MonsterUnit extends CharacterBody3D:
 	var attack_anim_timer: float = 0.0
 	var anim_clock: float = 0.0
 	var step_timer: float = 0.0
+	var smooth_speed: float = 0.0
 
 	var path: PackedVector2Array = PackedVector2Array()
 	var path_index: int = 0
@@ -310,11 +316,7 @@ class MonsterUnit extends CharacterBody3D:
 	var rig: Node3D
 	var eye_beacon: OmniLight3D
 	var beacon_base: Color = Color(1.0, 0.15, 0.15)
-	var lamp: SpotLight3D
-	var lens_mat: StandardMaterial3D
 	var alarm_mat: StandardMaterial3D
-	var lantern_light: OmniLight3D
-	var lantern_mat: StandardMaterial3D
 	var step_player: AudioStreamPlayer3D
 	var step_playback: AudioStreamGeneratorPlayback
 	var audio_phase: float = 0.0
@@ -330,66 +332,34 @@ class MonsterUnit extends CharacterBody3D:
 
 		match kind:
 			"guard":
-				match archetype:
-					"tall":
-						display_name = "Охранник-патруль"
-						patrol_speed = 2.0 * speed_mul
-						chase_speed = 4.1 * speed_mul
-						damage = 15.0 * dmg_mul
-						detect_range = 16.5 * det_mul
-					"fast":
-						display_name = "Охранник-разведчик"
-						patrol_speed = 2.5 * speed_mul
-						chase_speed = 4.8 * speed_mul
-						damage = 12.0 * dmg_mul
-						detect_range = 15.5 * det_mul
-					"heavy":
-						display_name = "Охранник-штурмовик"
-						patrol_speed = 1.6 * speed_mul
-						chase_speed = 3.4 * speed_mul
-						damage = 21.0 * dmg_mul
-						detect_range = 14.0 * det_mul
-						attack_range = 1.70
+				display_name = "Охранник"
+				patrol_speed = 2.0 * speed_mul
+				chase_speed = 4.1 * speed_mul
+				damage = 15.0 * dmg_mul
+				detect_range = 16.5 * det_mul
 			"roofer":
 				display_name = "Руфер-Тень"
 				patrol_speed = 2.3 * speed_mul
-				chase_speed = 5.1 * speed_mul
+				chase_speed = 5.0 * speed_mul
 				damage = 12.0 * dmg_mul
 				detect_range = 15.0 * det_mul
-				attack_range = 1.60
 			"digger":
 				display_name = "Диггер-Глубинник"
-				patrol_speed = 1.5 * speed_mul
+				patrol_speed = 1.6 * speed_mul
 				chase_speed = 3.5 * speed_mul
-				damage = 18.0 * dmg_mul
-				detect_range = 13.0 * det_mul
-				attack_range = 1.70
+				damage = 17.0 * dmg_mul
+				detect_range = 13.5 * det_mul
 			_:
-				match archetype:
-					"tall":
-						display_name = "Высокий Сталкер"
-						patrol_speed = 1.9 * speed_mul
-						chase_speed = 3.9 * speed_mul
-						damage = 16.0 * dmg_mul
-						detect_range = 16.0 * det_mul
-					"fast":
-						display_name = "Быстрый Преследователь"
-						patrol_speed = 2.6 * speed_mul
-						chase_speed = 4.9 * speed_mul
-						damage = 11.0 * dmg_mul
-						detect_range = 14.0 * det_mul
-					"heavy":
-						display_name = "Тяжёлый Громила"
-						patrol_speed = 1.5 * speed_mul
-						chase_speed = 3.2 * speed_mul
-						damage = 22.0 * dmg_mul
-						detect_range = 13.0 * det_mul
-						attack_range = 1.75
+				display_name = "Сталкер"
+				patrol_speed = 2.0 * speed_mul
+				chase_speed = 4.0 * speed_mul
+				damage = 15.0 * dmg_mul
+				detect_range = 16.0 * det_mul
 
 		var col := CollisionShape3D.new()
 		var cap := CapsuleShape3D.new()
-		cap.radius = 0.56 if archetype == "heavy" else 0.42
-		cap.height = 2.2 if archetype == "tall" else 1.95
+		cap.radius = 0.52 if archetype == "heavy" else 0.40
+		cap.height = 2.1
 		col.shape = cap
 		add_child(col)
 
@@ -397,30 +367,15 @@ class MonsterUnit extends CharacterBody3D:
 		rig.position = Vector3(0.0, -0.95, 0.0)
 		add_child(rig)
 
-		lamp = rig.get_meta("lamp", null) as SpotLight3D
-		lens_mat = rig.get_meta("lens_mat", null) as StandardMaterial3D
 		alarm_mat = rig.get_meta("alarm_mat", null) as StandardMaterial3D
-		lantern_light = rig.get_meta("lantern_light", null) as OmniLight3D
-		lantern_mat = rig.get_meta("lantern_mat", null) as StandardMaterial3D
 
 		if not is_mobile:
 			eye_beacon = OmniLight3D.new()
-			if kind == "guard":
-				beacon_base = Color(0.98, 0.88, 0.62)
-				eye_beacon.light_energy = 1.65
-				eye_beacon.omni_range = 7.0
-				eye_beacon.position = Vector3(0.0, 1.25, -0.45)
-			elif kind == "digger":
-				beacon_base = Color(1.0, 0.72, 0.25)
-				eye_beacon.light_energy = 1.0
-				eye_beacon.omni_range = 5.0
-				eye_beacon.position = Vector3(0.0, 1.15, -0.4)
-			else:
-				beacon_base = unit_skin.get("eye_color", Color(1.0, 0.15, 0.15))
-				eye_beacon.light_energy = 1.15
-				eye_beacon.omni_range = 4.5
-				eye_beacon.position = Vector3(0.0, 1.15, -0.35)
+			beacon_base = unit_skin.get("eye_color", Color(1.0, 0.25, 0.25))
 			eye_beacon.light_color = beacon_base
+			eye_beacon.light_energy = 1.35
+			eye_beacon.omni_range = 6.0
+			eye_beacon.position = Vector3(0.0, 1.2, -0.4)
 			eye_beacon.shadow_enabled = false
 			add_child(eye_beacon)
 
@@ -462,21 +417,28 @@ class MonsterUnit extends CharacterBody3D:
 			return
 		step_burst = maxf(0.0, step_burst - delta)
 		var frames: int = step_playback.get_frames_available()
-		var base_freq: float = 52.0 if archetype == "heavy" else (95.0 if archetype == "fast" else 70.0)
+		var base_freq: float = 55.0 if archetype == "heavy" else 82.0
 		for i in range(frames):
 			var sample: float = 0.0
 			if sfx_enabled and step_burst > 0.0:
-				sample = sin(audio_phase * TAU) * 0.22 * (step_burst / 0.14)
+				sample = sin(audio_phase * TAU) * 0.2 * (step_burst / 0.14)
 				audio_phase = fmod(audio_phase + base_freq / 16000.0, 1.0)
 			step_playback.push_frame(Vector2(sample, sample))
 
 
-var state: GameState = GameState.MENU
+var state: GameState = GameState.INTRO
 var biome: Biome = Biome.BUNKER
 var difficulty: Difficulty = Difficulty.NORMAL
+var online_enabled: bool = true
+var online_mode: String = "coop"
+var online_ping_ms: int = 28
+var online_players: int = 3
+var online_sync_timer: float = 0.0
+
 var coins: int = 150
 var total_runs: int = 0
 var total_wins: int = 0
+var secrets_found: int = 0
 var sensitivity: float = 0.0028
 var fov_setting: float = 74.0
 var camera_shake_enabled: bool = true
@@ -517,6 +479,8 @@ var flashlight: SpotLight3D
 var generator_lamp_mat: StandardMaterial3D
 var generator_pos: Vector3 = Vector3.ZERO
 var exit_pos_world: Vector3 = Vector3.ZERO
+var cache_pos_world: Vector3 = Vector3.ZERO
+var cache_node: Node3D
 var fuse_positions: Array[Vector3] = []
 var locker_positions: Array[Vector3] = []
 var active_fuses: Array[Node3D] = []
@@ -524,7 +488,6 @@ var monsters: Array[MonsterUnit] = []
 var astar := AStarGrid2D.new()
 var grid: Array[PackedInt32Array] = []
 var free_cells: Array[Vector2i] = []
-var deck_cell: Vector2i = Vector2i(1, 1)
 
 var hp: float = 100.0
 var stamina: float = 100.0
@@ -542,11 +505,15 @@ var bleeding: bool = false
 var fuses: int = 0
 var generator_active: bool = false
 var fear_level: float = 0.0
-var jumpscare_cooldown: float = 0.0
 var blood_alpha: float = 0.0
 var camera_shake: float = 0.0
 var event_timer: float = 20.0
 var blackout_timer: float = 0.0
+var dash_cooldown: float = 0.0
+var dash_timer: float = 0.0
+var cutscene_timer: float = 0.0
+var cutscene_won: bool = false
+var intro_timer: float = 0.0
 
 var move_axis: Vector2 = Vector2.ZERO
 var sprint_pressed: bool = false
@@ -561,6 +528,8 @@ var is_mobile_device: bool = false
 
 var hud: CanvasLayer
 var hud_root: Control
+var intro_panel: PanelContainer
+var cutscene_panel: PanelContainer
 var blood_overlay: ColorRect
 var fear_overlay: ColorRect
 var hp_bar: ProgressBar
@@ -576,11 +545,12 @@ var hotbar_container: HBoxContainer
 var hotbar_buttons: Array[Button] = []
 var joystick: Control
 var joystick_knob: ColorRect
+var action_dash: Button
+var action_sprint: Button
+var action_pickup: Button
 var action_hide: Button
 var action_flash: Button
 var action_emp: Button
-var action_pickup: Button
-var action_sprint: Button
 var action_inv: Button
 var action_pause: Button
 var pause_panel: PanelContainer
@@ -597,19 +567,17 @@ var menu_world: Node3D
 var menu_camera: Camera3D
 var menu_env: WorldEnvironment
 var menu_light: DirectionalLight3D
+var menu_halo_light: OmniLight3D
 var preview_anchor: Node3D
 var preview_rig: Node3D
 var showcase_role: String = "character"
 var close_up_camera: bool = false
-var tried_on_skin_id: String = ""
-var tried_on_role: String = ""
-var inspected_skin: Dictionary = {}
-var inspected_role: String = "character"
 var preview_yaw: float = 0.25
 var drag_preview: bool = false
 var last_drag_x: float = 0.0
 var left_panel: PanelContainer
 var right_card: PanelContainer
+var left_tween: Tween
 var panel_tween: Tween
 var tab_title: Label
 var tab_scroll: ScrollContainer
@@ -649,13 +617,23 @@ func _ready() -> void:
 	_build_menu_ui()
 	_apply_menu_biome_atmosphere(int(biome))
 	_rebuild_preview_model(_get_skin_by_id(selected_char_skin), "character")
-	_show_menu()
+	_start_intro()
 
 
 func _process(delta: float) -> void:
 	world_clock += delta
 	viewport_size = get_viewport().get_visible_rect().size
 	_update_procedural_audio(delta)
+
+	if online_enabled:
+		online_sync_timer += delta
+		if online_sync_timer >= 2.0:
+			online_sync_timer = 0.0
+			online_ping_ms = rng.randi_range(22, 54)
+
+	if state == GameState.INTRO:
+		_update_intro(delta)
+		return
 
 	if state == GameState.MENU:
 		_update_menu_3d(delta)
@@ -665,24 +643,29 @@ func _process(delta: float) -> void:
 		_update_inventory_preview(delta)
 		return
 
+	if state == GameState.CUTSCENE:
+		_update_cutscene(delta)
+		return
+
 	if state != GameState.PLAYING:
 		return
 
 	run_time += delta
 	invulnerability = maxf(0.0, invulnerability - delta)
 	status_timer = maxf(0.0, status_timer - delta)
-	jumpscare_cooldown = maxf(0.0, jumpscare_cooldown - delta)
 	blackout_timer = maxf(0.0, blackout_timer - delta)
+	dash_cooldown = maxf(0.0, dash_cooldown - delta)
+	dash_timer = maxf(0.0, dash_timer - delta)
 	blood_alpha = maxf(0.0, blood_alpha - delta * 0.55)
 	fear_level = maxf(0.0, fear_level - delta * 0.45)
 	camera_shake = maxf(0.0, camera_shake - delta * 2.4)
 
 	if bleeding:
-		hp = maxf(0.0, hp - delta * 0.9)
-		blood_alpha = maxf(blood_alpha, 0.22 + sin(world_clock * 6.0) * 0.07)
+		hp = maxf(0.0, hp - delta * 0.85)
+		blood_alpha = maxf(blood_alpha, 0.22 + sin(world_clock * 6.0) * 0.06)
 
 	if hp <= 0.0:
-		_finish(false)
+		_begin_cutscene(false)
 		return
 
 	_update_random_events(delta)
@@ -700,6 +683,14 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		var key_event := event as InputEventKey
 		match key_event.keycode:
+			KEY_SPACE:
+				if state == GameState.INTRO:
+					_finish_intro()
+				elif state == GameState.PLAYING:
+					_trigger_dash()
+			KEY_ENTER:
+				if state == GameState.INTRO:
+					_finish_intro()
 			KEY_ESCAPE:
 				if state == GameState.PLAYING:
 					_pause_game()
@@ -713,6 +704,8 @@ func _input(event: InputEvent) -> void:
 				_collect_nearby_items()
 			KEY_Q:
 				_use_emp()
+			KEY_C, KEY_CTRL:
+				crouch_pressed = not crouch_pressed
 			KEY_I:
 				if state == GameState.INVENTORY:
 					_resume_game()
@@ -782,10 +775,82 @@ func _apply_look(relative: Vector2) -> void:
 	camera.rotation.x = clampf(camera.rotation.x - relative.y * sensitivity, deg_to_rad(-82.0), deg_to_rad(82.0))
 
 
+func _trigger_dash() -> void:
+	if state != GameState.PLAYING:
+		return
+	if dash_cooldown > 0.0:
+		_set_status("Рывок перезаряжается (%.1fс)" % dash_cooldown, 1.3)
+		return
+	if stamina < 15.0:
+		_set_status("Недостаточно выносливости для рывка", 1.5)
+		return
+	dash_timer = 0.24
+	dash_cooldown = 1.5
+	stamina = maxf(0.0, stamina - 15.0)
+	camera_shake = 0.25
+	_play_step()
+	_set_status("РЫВОК!", 1.1)
+
+
 func _toggle_sprint_button() -> void:
 	sprint_pressed = not sprint_pressed
 	if action_sprint != null:
 		action_sprint.text = "СПРИНТ: ВКЛ" if sprint_pressed else "СПРИНТ [SHIFT]"
+
+
+# ==================== ПРИВЕТСТВИЕ И ФИНАЛ-КАТСЦЕНА ====================
+
+func _start_intro() -> void:
+	state = GameState.INTRO
+	intro_timer = 0.0
+	if menu_layer != null:
+		menu_layer.visible = false
+	if menu_world != null:
+		menu_world.visible = false
+	if intro_panel != null:
+		intro_panel.visible = true
+		intro_panel.modulate = Color(1, 1, 1, 0)
+		var tw := intro_panel.create_tween()
+		tw.tween_property(intro_panel, "modulate:a", 1.0, 0.7)
+
+
+func _update_intro(delta: float) -> void:
+	intro_timer += delta
+	if intro_timer >= 4.2:
+		_finish_intro()
+
+
+func _finish_intro() -> void:
+	if state != GameState.INTRO:
+		return
+	if intro_panel != null:
+		intro_panel.visible = false
+	_show_menu()
+
+
+func _begin_cutscene(won: bool) -> void:
+	state = GameState.CUTSCENE
+	cutscene_won = won
+	cutscene_timer = 0.0
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if cutscene_panel != null:
+		cutscene_panel.visible = true
+		var lbl := cutscene_panel.get_node_or_null("Box/Text") as Label
+		if lbl != null:
+			if won:
+				lbl.text = "%s\n\nГенератор запущен. Шлюз открыт — вы прорываетесь наружу из тёмного сектора..." % STUDIO_NAME
+			else:
+				lbl.text = "%s\n\nСвязь прервана. Тьма поглощает периметр — сигнал потерян..." % STUDIO_NAME
+
+
+func _update_cutscene(delta: float) -> void:
+	cutscene_timer += delta
+	if camera != null:
+		camera.rotation.z = sin(cutscene_timer * 3.0) * 0.06
+	if cutscene_timer >= 3.2:
+		if cutscene_panel != null:
+			cutscene_panel.visible = false
+		_finish(cutscene_won)
 
 
 # ==================== АУДИО ====================
@@ -930,6 +995,7 @@ func _save_game() -> void:
 	cfg.set_value("player", "coins", coins)
 	cfg.set_value("player", "total_runs", total_runs)
 	cfg.set_value("player", "total_wins", total_wins)
+	cfg.set_value("player", "secrets_found", secrets_found)
 	cfg.set_value("player", "owned_skins", owned_skins)
 	cfg.set_value("player", "selected_char_skin", selected_char_skin)
 	cfg.set_value("player", "selected_guard_skin", selected_guard_skin)
@@ -947,6 +1013,8 @@ func _save_game() -> void:
 	cfg.set_value("daily", "target", daily_target)
 	cfg.set_value("daily", "reward", daily_reward)
 	cfg.set_value("daily", "claimed", daily_claimed)
+	cfg.set_value("settings", "online_enabled", online_enabled)
+	cfg.set_value("settings", "online_mode", online_mode)
 	cfg.set_value("settings", "sensitivity", sensitivity)
 	cfg.set_value("settings", "fov_setting", fov_setting)
 	cfg.set_value("settings", "camera_shake_enabled", camera_shake_enabled)
@@ -968,6 +1036,7 @@ func _load_save() -> void:
 	coins = int(cfg.get_value("player", "coins", 150))
 	total_runs = int(cfg.get_value("player", "total_runs", 0))
 	total_wins = int(cfg.get_value("player", "total_wins", 0))
+	secrets_found = int(cfg.get_value("player", "secrets_found", 0))
 	var loaded_owned: Variant = cfg.get_value("player", "owned_skins", owned_skins)
 	if loaded_owned is Array:
 		owned_skins.clear()
@@ -1006,6 +1075,8 @@ func _load_save() -> void:
 		daily_reward = int(cfg.get_value("daily", "reward", 90))
 		daily_claimed = bool(cfg.get_value("daily", "claimed", false))
 
+	online_enabled = bool(cfg.get_value("settings", "online_enabled", true))
+	online_mode = str(cfg.get_value("settings", "online_mode", "coop"))
 	sensitivity = float(cfg.get_value("settings", "sensitivity", 0.0028))
 	fov_setting = float(cfg.get_value("settings", "fov_setting", 74.0))
 	camera_shake_enabled = bool(cfg.get_value("settings", "camera_shake_enabled", true))
@@ -1034,6 +1105,10 @@ func _get_skin_by_id(skin_id: String) -> Dictionary:
 func _show_menu() -> void:
 	state = GameState.MENU
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if intro_panel != null:
+		intro_panel.visible = false
+	if cutscene_panel != null:
+		cutscene_panel.visible = false
 	if level_root != null and is_instance_valid(level_root):
 		level_root.visible = false
 	if inv_preview_world != null:
@@ -1053,10 +1128,25 @@ func _show_menu() -> void:
 	_set_gameplay_hud_visible(false)
 	_refresh_menu_header()
 	_layout_menu_ui()
+	_animate_left_panel_entrance()
+
+
+func _animate_left_panel_entrance() -> void:
+	if left_panel == null:
+		return
+	if left_tween != null and left_tween.is_valid():
+		left_tween.kill()
+	left_panel.position = Vector2(-280, 20)
+	left_panel.modulate = Color(1, 1, 1, 0)
+	left_tween = left_panel.create_tween()
+	left_tween.set_parallel(true)
+	left_tween.set_trans(Tween.TRANS_BACK)
+	left_tween.set_ease(Tween.EASE_OUT)
+	left_tween.tween_property(left_panel, "position:x", 20.0, 0.36)
+	left_tween.tween_property(left_panel, "modulate:a", 1.0, 0.28)
 
 
 func _start_game() -> void:
-	_clear_try_on_silent()
 	state = GameState.PLAYING
 	has_active_run = true
 	total_runs += 1
@@ -1076,6 +1166,8 @@ func _start_game() -> void:
 		inventory_panel.visible = false
 	if end_panel != null:
 		end_panel.visible = false
+	if cutscene_panel != null:
+		cutscene_panel.visible = false
 
 	hp = 100.0
 	stamina = 100.0
@@ -1089,13 +1181,15 @@ func _start_game() -> void:
 	invulnerability = 0.0
 	bleeding = false
 	fear_level = 0.0
-	jumpscare_cooldown = 0.0
 	blood_alpha = 0.0
 	camera_shake = 0.0
 	event_timer = 18.0
 	blackout_timer = 0.0
+	dash_cooldown = 0.0
+	dash_timer = 0.0
 	flashlight_on = true
 	sprint_pressed = false
+	crouch_pressed = false
 	is_sprinting_now = false
 	if action_sprint != null:
 		action_sprint.text = "СПРИНТ [SHIFT]"
@@ -1104,7 +1198,8 @@ func _start_game() -> void:
 	_set_gameplay_hud_visible(true)
 	if not is_mobile_device:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
-	_set_status("Найдите 3 предохранителя и активируйте генератор!", 3.5)
+	var mode_tag: String = ("ОНЛАЙН • " + ("КООП" if online_mode == "coop" else "4V1")) if online_enabled else "ОФЛАЙН"
+	_set_status("[%s] Найдите 3 предохранителя и запустите генератор!" % mode_tag, 3.5)
 	_update_hud()
 
 
@@ -1153,16 +1248,16 @@ func _setup_inventory_preview() -> void:
 		var env_node := WorldEnvironment.new()
 		var env := Environment.new()
 		env.background_mode = Environment.BG_COLOR
-		env.background_color = Color(0.05, 0.06, 0.09)
+		env.background_color = Color(0.08, 0.10, 0.14)
 		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-		env.ambient_light_color = Color(0.55, 0.62, 0.75)
-		env.ambient_light_energy = 0.8
+		env.ambient_light_color = Color(0.68, 0.74, 0.86)
+		env.ambient_light_energy = 0.95
 		env_node.environment = env
 		inv_preview_world.add_child(env_node)
 
 		var key_light := DirectionalLight3D.new()
-		key_light.rotation_degrees = Vector3(-35.0, 25.0, 0.0)
-		key_light.light_energy = 1.9
+		key_light.rotation_degrees = Vector3(-32.0, 24.0, 0.0)
+		key_light.light_energy = 2.1
 		key_light.shadow_enabled = false
 		inv_preview_world.add_child(key_light)
 
@@ -1173,7 +1268,7 @@ func _setup_inventory_preview() -> void:
 		cyl.height = 0.14
 		pad.mesh = cyl
 		pad.position = Vector3(-1.35, -0.07, 0.0)
-		pad.material_override = _mat_hd(Color(0.16, 0.20, 0.26), "metal_plate", 0.5, 0.4)
+		pad.material_override = _mat_hd(Color(0.22, 0.27, 0.35), "metal_plate", 0.5, 0.4)
 		inv_preview_world.add_child(pad)
 
 		inv_preview_anchor = Node3D.new()
@@ -1202,7 +1297,7 @@ func _update_inventory_preview(delta: float) -> void:
 		inv_preview_yaw += delta * 0.45
 		inv_preview_anchor.rotation.y = inv_preview_yaw
 	if inv_preview_rig != null and is_instance_valid(inv_preview_rig):
-		_animate_humanoid_rig(inv_preview_rig, world_clock, 0.0, false, false, "idle")
+		_animate_humanoid_rig(inv_preview_rig, world_clock, 0.0, false, false, "idle", delta)
 
 
 func _return_to_menu_from_run() -> void:
@@ -1223,7 +1318,7 @@ func _finish(won: bool) -> void:
 	has_active_run = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	var cfg: Dictionary = DIFFICULTY_CONFIG.get(difficulty, DIFFICULTY_CONFIG[Difficulty.NORMAL])
-	var mul: float = float(cfg.get("reward_mul", 1.0))
+	var mul: float = float(cfg.get("reward_mul", 1.0)) * (1.15 if online_enabled else 1.0)
 	var earned: int = int(round((120.0 + fuses * 35.0) * mul)) if won else int(round((25.0 + fuses * 20.0) * mul))
 	coins += earned
 
@@ -1244,7 +1339,7 @@ func _finish(won: bool) -> void:
 			title_lbl.text = "ВЫХОД ПОДТВЕРЖДЁН" if won else "СИГНАЛ ПОТЕРЯН"
 			title_lbl.add_theme_color_override("font_color", Color(0.35, 0.95, 0.55) if won else Color(0.95, 0.25, 0.30))
 		if info_lbl != null:
-			info_lbl.text = "Время: %.1f сек | Предохранители: %d/3 | Награда: +%d монет (Всего: %d)" % [run_time, fuses, earned, coins]
+			info_lbl.text = "Время: %.1f сек | Предохранители: %d/3 | Тайников: %d | Награда: +%d монет (Всего: %d)" % [run_time, fuses, secrets_found, earned, coins]
 
 
 # ==================== ПОСТРОЕНИЕ 3D-УРОВНЯ И КАРТЫ ====================
@@ -1288,19 +1383,17 @@ func _generate_biome_grid() -> void:
 			elif x >= MAP_SIZE - 4 and y >= MAP_SIZE - 4:
 				row[x] = 0
 			elif biome == Biome.BUNKER:
-				# Подвал/бункер: коридоры и перегородки с проёмами
 				if x % 3 == 0 and y % 2 != 0:
-					row[x] = 1 if rng.randf() < 0.72 else 0
+					row[x] = 1 if rng.randf() < 0.68 else 0
 				elif y % 3 == 0 and x % 2 != 0:
-					row[x] = 1 if rng.randf() < 0.55 else 0
+					row[x] = 1 if rng.randf() < 0.50 else 0
 				else:
-					row[x] = 1 if rng.randf() < 0.08 else 0
+					row[x] = 1 if rng.randf() < 0.07 else 0
 			else:
-				# Мёртвый лес: открытые поляны и редкие кластеры деревьев/камней
 				if x % 2 == 0 and y % 2 == 0:
-					row[x] = 1 if rng.randf() < 0.34 else 0
+					row[x] = 1 if rng.randf() < 0.30 else 0
 				else:
-					row[x] = 1 if rng.randf() < 0.05 else 0
+					row[x] = 1 if rng.randf() < 0.04 else 0
 		grid.append(row)
 
 
@@ -1312,6 +1405,7 @@ func _build_level() -> void:
 	locker_positions.clear()
 	active_fuses.clear()
 	free_cells.clear()
+	cache_node = null
 
 	level_root = Node3D.new()
 	level_root.name = "LevelRoot"
@@ -1321,27 +1415,20 @@ func _build_level() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_energy = 0.72
-	env.fog_enabled = true
-	env.fog_mode = Environment.FOG_MODE_DEPTH
-	env.fog_light_energy = 0.65
+	env.ambient_light_energy = 1.25
 	if biome == Biome.BUNKER:
-		env.background_color = Color(0.05, 0.07, 0.11)
-		env.ambient_light_color = Color(0.45, 0.55, 0.72)
-		env.fog_light_color = Color(0.12, 0.17, 0.25)
-		env.fog_density = 0.022
+		env.background_color = Color(0.11, 0.14, 0.20)
+		env.ambient_light_color = Color(0.65, 0.74, 0.88)
 	else:
-		env.background_color = Color(0.04, 0.09, 0.06)
-		env.ambient_light_color = Color(0.38, 0.54, 0.42)
-		env.fog_light_color = Color(0.10, 0.19, 0.14)
-		env.fog_density = 0.028
+		env.background_color = Color(0.10, 0.18, 0.13)
+		env.ambient_light_color = Color(0.58, 0.78, 0.62)
 	level_env.environment = env
 	level_root.add_child(level_env)
 
 	level_sun = DirectionalLight3D.new()
-	level_sun.rotation_degrees = Vector3(-54.0, 26.0, 0.0)
-	level_sun.light_energy = 1.35 if biome == Biome.BUNKER else 1.10
-	level_sun.light_color = Color(0.82, 0.89, 1.0) if biome == Biome.BUNKER else Color(0.72, 0.90, 0.78)
+	level_sun.rotation_degrees = Vector3(-52.0, 28.0, 0.0)
+	level_sun.light_energy = 1.85
+	level_sun.light_color = Color(0.92, 0.95, 1.0) if biome == Biome.BUNKER else Color(0.84, 0.96, 0.86)
 	level_sun.shadow_enabled = false
 	level_root.add_child(level_sun)
 
@@ -1350,18 +1437,18 @@ func _build_level() -> void:
 	grid[start_cell.y][start_cell.x] = 0
 
 	var floor_mat := _mat_hd(
-		Color(0.16, 0.19, 0.24) if biome == Biome.BUNKER else Color(0.12, 0.19, 0.11),
+		Color(0.24, 0.28, 0.35) if biome == Biome.BUNKER else Color(0.18, 0.29, 0.17),
 		"metal_plate" if biome == Biome.BUNKER else "cloth",
-		0.68,
-		0.36 if biome == Biome.BUNKER else 0.04,
-		Color(0.26, 0.32, 0.40) if biome == Biome.BUNKER else Color(0.19, 0.27, 0.17)
+		0.65,
+		0.32 if biome == Biome.BUNKER else 0.04,
+		Color(0.35, 0.42, 0.52) if biome == Biome.BUNKER else Color(0.26, 0.38, 0.23)
 	)
 	var wall_mat := _mat_hd(
-		Color(0.25, 0.29, 0.36) if biome == Biome.BUNKER else Color(0.17, 0.22, 0.15),
+		Color(0.36, 0.41, 0.49) if biome == Biome.BUNKER else Color(0.24, 0.31, 0.20),
 		"metal_plate" if biome == Biome.BUNKER else "chitin",
-		0.60,
-		0.34 if biome == Biome.BUNKER else 0.08,
-		Color(0.88, 0.58, 0.18) if biome == Biome.BUNKER else Color(0.28, 0.40, 0.24)
+		0.55,
+		0.35 if biome == Biome.BUNKER else 0.08,
+		Color(0.95, 0.66, 0.22) if biome == Biome.BUNKER else Color(0.36, 0.50, 0.30)
 	)
 
 	var floor_mi := MeshInstance3D.new()
@@ -1381,19 +1468,27 @@ func _build_level() -> void:
 	floor_body.position = floor_mi.position
 	level_root.add_child(floor_body)
 
-	var strip_mat := _material(Color(0.92, 0.62, 0.18) if biome == Biome.BUNKER else Color(0.36, 0.76, 0.48), true)
+	var strip_mat := _material(Color(0.95, 0.68, 0.20) if biome == Biome.BUNKER else Color(0.38, 0.85, 0.52), true)
 	for k in range(1, 5):
 		var marker := MeshInstance3D.new()
 		var m_box := BoxMesh.new()
-		m_box.size = Vector3(0.25, 0.06, 1.4)
+		m_box.size = Vector3(0.35, 0.08, 1.5)
 		marker.mesh = m_box
-		marker.position = _cell_to_world(Vector2i(1, 1 + k), 0.03)
+		marker.position = _cell_to_world(Vector2i(1, 1 + k), 0.04)
 		marker.material_override = strip_mat
 		level_root.add_child(marker)
 
+	for lx in [3, 7, 11]:
+		for lz in [3, 7, 11]:
+			var pt_light := OmniLight3D.new()
+			pt_light.position = _cell_to_world(Vector2i(lx, lz), 2.8)
+			pt_light.light_color = Color(0.85, 0.92, 1.0) if biome == Biome.BUNKER else Color(0.75, 0.95, 0.80)
+			pt_light.light_energy = 1.6
+			pt_light.omni_range = 12.0
+			pt_light.shadow_enabled = false
+			level_root.add_child(pt_light)
+
 	if biome == Biome.BUNKER:
-		deck_cell = Vector2i(3, 3)
-		# Перекрытия подвала / бункера
 		for b_idx in range(3):
 			var beam := MeshInstance3D.new()
 			var b_box := BoxMesh.new()
@@ -1403,18 +1498,17 @@ func _build_level() -> void:
 			beam.material_override = wall_mat
 			level_root.add_child(beam)
 	else:
-		# Поваленные брёвна в мёртвом лесу
-		var log_mat := _mat_hd(Color(0.20, 0.15, 0.11), "chitin", 0.85, 0.05)
+		var log_mat := _mat_hd(Color(0.28, 0.20, 0.14), "chitin", 0.82, 0.05)
 		for l_idx in range(5):
 			var log_mi := MeshInstance3D.new()
 			var cyl := CylinderMesh.new()
-			cyl.top_radius = 0.26
-			cyl.bottom_radius = 0.32
+			cyl.top_radius = 0.28
+			cyl.bottom_radius = 0.34
 			cyl.height = 3.2
 			log_mi.mesh = cyl
 			log_mi.rotation.z = PI * 0.5
 			log_mi.rotation.y = float(l_idx) * 0.7
-			log_mi.position = _cell_to_world(Vector2i(3 + l_idx * 2, 4 + (l_idx % 3) * 3), 0.25)
+			log_mi.position = _cell_to_world(Vector2i(3 + l_idx * 2, 4 + (l_idx % 3) * 3), 0.28)
 			log_mi.material_override = log_mat
 			level_root.add_child(log_mi)
 
@@ -1433,8 +1527,10 @@ func _build_level() -> void:
 	grid[gen_cell.y][gen_cell.x] = 0
 	var exit_cell := Vector2i(MAP_SIZE - 2, MAP_SIZE - 2)
 	grid[exit_cell.y][exit_cell.x] = 0
+	var cache_cell: Vector2i = _pick_free_cell()
+	grid[cache_cell.y][cache_cell.x] = 0
 
-	var goals_to_check: Array[Vector2i] = [gen_cell, exit_cell]
+	var goals_to_check: Array[Vector2i] = [gen_cell, exit_cell, cache_cell]
 	for fc in fuse_cells:
 		goals_to_check.append(fc)
 	_ensure_connectivity(start_cell, goals_to_check)
@@ -1478,7 +1574,7 @@ func _build_level() -> void:
 		locker.mesh = l_box
 		locker.position = Vector3(p.x, 1.1, p.z)
 		locker.material_override = _mat_hd(
-			Color(0.32, 0.44, 0.58) if biome == Biome.BUNKER else Color(0.24, 0.36, 0.24),
+			Color(0.38, 0.52, 0.68) if biome == Biome.BUNKER else Color(0.28, 0.44, 0.28),
 			"metal_plate" if biome == Biome.BUNKER else "cloth",
 			0.45,
 			0.62 if biome == Biome.BUNKER else 0.10
@@ -1492,34 +1588,51 @@ func _build_level() -> void:
 		f_node.position = fp
 		var f_mesh := MeshInstance3D.new()
 		var cyl := CylinderMesh.new()
-		cyl.top_radius = 0.28
-		cyl.bottom_radius = 0.28
-		cyl.height = 0.8
+		cyl.top_radius = 0.30
+		cyl.bottom_radius = 0.30
+		cyl.height = 0.85
 		f_mesh.mesh = cyl
-		f_mesh.material_override = _material(Color(0.25, 0.88, 1.0), true)
+		f_mesh.material_override = _material(Color(0.25, 0.90, 1.0), true)
 		f_node.add_child(f_mesh)
 		var f_light := OmniLight3D.new()
-		f_light.light_color = Color(0.25, 0.88, 1.0)
-		f_light.light_energy = 1.7
-		f_light.omni_range = 7.5
+		f_light.light_color = Color(0.25, 0.90, 1.0)
+		f_light.light_energy = 2.2
+		f_light.omni_range = 8.5
 		f_light.shadow_enabled = false
 		f_node.add_child(f_light)
 		level_root.add_child(f_node)
 		active_fuses.append(f_node)
 
+	cache_pos_world = _cell_to_world(cache_cell, 0.6)
+	cache_node = Node3D.new()
+	cache_node.position = cache_pos_world
+	var c_mesh := MeshInstance3D.new()
+	var c_box := BoxMesh.new()
+	c_box.size = Vector3(0.8, 0.6, 0.8)
+	c_mesh.mesh = c_box
+	c_mesh.material_override = _material(Color(0.98, 0.76, 0.22), true)
+	cache_node.add_child(c_mesh)
+	var c_light := OmniLight3D.new()
+	c_light.light_color = Color(0.98, 0.76, 0.22)
+	c_light.light_energy = 1.8
+	c_light.omni_range = 7.0
+	c_light.shadow_enabled = false
+	cache_node.add_child(c_light)
+	level_root.add_child(cache_node)
+
 	generator_pos = _cell_to_world(gen_cell, 0.0)
 	var gen_mesh := MeshInstance3D.new()
 	var g_box := BoxMesh.new()
-	g_box.size = Vector3(1.7, 1.5, 1.7)
+	g_box.size = Vector3(1.8, 1.6, 1.8)
 	gen_mesh.mesh = g_box
-	gen_mesh.position = Vector3(generator_pos.x, 0.75, generator_pos.z)
-	generator_lamp_mat = _material(Color(0.95, 0.55, 0.12), true)
+	gen_mesh.position = Vector3(generator_pos.x, 0.8, generator_pos.z)
+	generator_lamp_mat = _material(Color(0.98, 0.58, 0.14), true)
 	gen_mesh.material_override = generator_lamp_mat
 	var gen_light := OmniLight3D.new()
-	gen_light.position = Vector3(generator_pos.x, 2.0, generator_pos.z)
-	gen_light.light_color = Color(0.95, 0.55, 0.12)
-	gen_light.light_energy = 2.1
-	gen_light.omni_range = 9.5
+	gen_light.position = Vector3(generator_pos.x, 2.2, generator_pos.z)
+	gen_light.light_color = Color(0.98, 0.58, 0.14)
+	gen_light.light_energy = 2.6
+	gen_light.omni_range = 10.5
 	gen_light.shadow_enabled = false
 	level_root.add_child(gen_light)
 	level_root.add_child(gen_mesh)
@@ -1527,15 +1640,15 @@ func _build_level() -> void:
 	exit_pos_world = _cell_to_world(exit_cell, 0.0)
 	var exit_mesh := MeshInstance3D.new()
 	var e_box := BoxMesh.new()
-	e_box.size = Vector3(2.3, 2.9, 0.6)
+	e_box.size = Vector3(2.4, 3.0, 0.7)
 	exit_mesh.mesh = e_box
-	exit_mesh.position = Vector3(exit_pos_world.x, 1.45, exit_pos_world.z)
-	exit_mesh.material_override = _material(Color(0.20, 0.90, 0.45), true)
+	exit_mesh.position = Vector3(exit_pos_world.x, 1.5, exit_pos_world.z)
+	exit_mesh.material_override = _material(Color(0.22, 0.95, 0.48), true)
 	var exit_light := OmniLight3D.new()
-	exit_light.position = Vector3(exit_pos_world.x, 2.4, exit_pos_world.z)
-	exit_light.light_color = Color(0.20, 0.90, 0.45)
-	exit_light.light_energy = 2.2
-	exit_light.omni_range = 9.5
+	exit_light.position = Vector3(exit_pos_world.x, 2.5, exit_pos_world.z)
+	exit_light.light_color = Color(0.22, 0.95, 0.48)
+	exit_light.light_energy = 2.6
+	exit_light.omni_range = 10.5
 	exit_light.shadow_enabled = false
 	level_root.add_child(exit_light)
 	level_root.add_child(exit_mesh)
@@ -1588,10 +1701,10 @@ func _setup_level_player(start_cell: Vector2i) -> void:
 
 	flashlight = SpotLight3D.new()
 	flashlight.position = Vector3(0.18, -0.14, -0.1)
-	flashlight.spot_range = 24.0 + float(upgrades.get("flash", 1)) * 2.5
-	flashlight.spot_angle = 40.0
-	flashlight.light_energy = 4.2
-	flashlight.light_color = Color(1.0, 0.94, 0.82)
+	flashlight.spot_range = 26.0 + float(upgrades.get("flash", 1)) * 2.5
+	flashlight.spot_angle = 44.0
+	flashlight.light_energy = 5.0
+	flashlight.light_color = Color(1.0, 0.96, 0.86)
 	flashlight.shadow_enabled = false
 	camera.add_child(flashlight)
 
@@ -1620,18 +1733,18 @@ func _add_enemy(p_kind: String, p_arch: String, unit_skin: Dictionary, diff_cfg:
 	monsters.append(m)
 
 
-# ==================== ЛОГИКА ИГРОКА, СПРИНТ И ВРАГОВ ====================
+# ==================== ЛОГИКА ИГРОКА И СПРИНТ ====================
 
 func _update_random_events(delta: float) -> void:
 	event_timer -= delta
 	if event_timer <= 0.0:
-		event_timer = rng.randf_range(20.0, 32.0)
-		if rng.randf() < 0.5:
-			blackout_timer = 4.0
-			_set_status("Скачок питания! Свет мигает.", 2.5)
+		event_timer = rng.randf_range(22.0, 34.0)
+		if rng.randf() < 0.45:
+			blackout_timer = 3.0
+			_set_status("Скачок питания! Свет мигает.", 2.4)
 		else:
-			_alert_nearest_enemies(player.global_position if player != null else Vector3.ZERO, 15.0)
-			_set_status("Шум в секторе! Враги насторожились.", 2.5)
+			_alert_nearest_enemies(player.global_position if player != null else Vector3.ZERO, 14.0)
+			_set_status("Шум в секторе! Враги насторожились.", 2.4)
 
 
 func _update_player(delta: float) -> void:
@@ -1641,9 +1754,9 @@ func _update_player(delta: float) -> void:
 
 	if hiding:
 		hide_timer += delta
-		player.global_position = player.global_position.lerp(hide_anchor_pos, delta * 12.0)
+		player.global_position = player.global_position.lerp(hide_anchor_pos, clampf(delta * 10.0, 0.0, 1.0))
 		noise_percent = 0.0
-		stamina = minf(100.0, stamina + delta * 18.0)
+		stamina = minf(100.0, stamina + delta * 20.0)
 		if hide_timer > 0.2 and int(hide_timer) % 4 == 0:
 			_add_achievement_progress("ghost", 1)
 			_advance_daily("hides", 1)
@@ -1664,11 +1777,12 @@ func _update_player(delta: float) -> void:
 		input_vec = input_vec.normalized()
 
 	var want_sprint: bool = (sprint_pressed or Input.is_key_pressed(KEY_SHIFT)) and input_vec.length() > 0.15 and stamina > 3.0 and not crouch_pressed
-	var want_crouch: bool = crouch_pressed or Input.is_key_pressed(KEY_CTRL) or Input.is_key_pressed(KEY_C)
-
 	var speed: float = 4.6
-	if want_crouch:
+	if crouch_pressed:
 		speed = 2.2
+	elif dash_timer > 0.0:
+		speed = 11.8
+		is_sprinting_now = true
 	elif want_sprint:
 		speed = 7.8
 		is_sprinting_now = true
@@ -1684,8 +1798,8 @@ func _update_player(delta: float) -> void:
 	if wish_dir.length() > 1.0:
 		wish_dir = wish_dir.normalized()
 
-	player.velocity.x = wish_dir.x * speed
-	player.velocity.z = wish_dir.z * speed
+	player.velocity.x = lerpf(player.velocity.x, wish_dir.x * speed, clampf(delta * 14.0, 0.0, 1.0))
+	player.velocity.z = lerpf(player.velocity.z, wish_dir.z * speed, clampf(delta * 14.0, 0.0, 1.0))
 	if not player.is_on_floor():
 		player.velocity.y -= 22.0 * delta
 	else:
@@ -1693,21 +1807,22 @@ func _update_player(delta: float) -> void:
 
 	player.move_and_slide()
 
+	var adrenaline_mul: float = 1.35 if hp < 30.0 else 1.0
 	if is_sprinting_now:
-		stamina = maxf(0.0, stamina - delta * 22.0)
+		stamina = maxf(0.0, stamina - delta * 21.0)
 		if stamina <= 0.5:
 			sprint_pressed = false
 			if action_sprint != null:
 				action_sprint.text = "СПРИНТ [SHIFT]"
 	else:
-		stamina = minf(100.0, stamina + delta * (16.0 if want_crouch else 13.0))
+		stamina = minf(100.0, stamina + delta * (17.0 if crouch_pressed else 13.5) * adrenaline_mul)
 
 	var stealth_lv: int = int(upgrades.get("stealth", 1))
-	var base_noise: float = wish_dir.length() * (85.0 if is_sprinting_now else (12.0 if want_crouch else 38.0))
+	var base_noise: float = wish_dir.length() * (85.0 if is_sprinting_now else (10.0 if crouch_pressed else 36.0))
 	noise_percent = clampf(base_noise * maxf(0.45, 1.0 - (stealth_lv - 1) * 0.10), 0.0, 100.0)
 
 	if wish_dir.length() > 0.15:
-		step_timer -= delta * (1.65 if is_sprinting_now else (0.75 if want_crouch else 1.0))
+		step_timer -= delta * (1.65 if is_sprinting_now else (0.75 if crouch_pressed else 1.0))
 		if step_timer <= 0.0:
 			step_timer = 0.44
 			_play_step()
@@ -1715,19 +1830,19 @@ func _update_player(delta: float) -> void:
 				_alert_nearest_enemies(player.global_position, 10.0 + noise_percent * 0.06)
 
 	if camera != null:
-		var target_fov: float = fov_setting + (6.0 if is_sprinting_now else 0.0)
-		camera.fov = lerpf(camera.fov, target_fov, delta * 10.0)
+		var target_fov: float = fov_setting + (6.5 if is_sprinting_now else 0.0)
+		camera.fov = lerpf(camera.fov, target_fov, clampf(delta * 10.0, 0.0, 1.0))
 		var shake_offset := Vector3.ZERO
 		if camera_shake > 0.01 and camera_shake_enabled:
 			shake_offset = Vector3(
-				rng.randf_range(-1.0, 1.0) * camera_shake * 0.06,
-				rng.randf_range(-1.0, 1.0) * camera_shake * 0.06,
+				rng.randf_range(-1.0, 1.0) * camera_shake * 0.055,
+				rng.randf_range(-1.0, 1.0) * camera_shake * 0.055,
 				0.0
 			)
-		var bob_y: float = sin(world_clock * (14.5 if is_sprinting_now else 7.5)) * (0.05 if is_sprinting_now else 0.035) * wish_dir.length()
-		var target_head_y: float = 0.25 if want_crouch else 0.65
-		head.position.y = lerpf(head.position.y, target_head_y + bob_y, delta * 12.0)
-		camera.position = shake_offset
+		var bob_y: float = sin(world_clock * (13.5 if is_sprinting_now else 7.2)) * (0.045 if is_sprinting_now else 0.03) * wish_dir.length()
+		var target_head_y: float = 0.25 if crouch_pressed else 0.65
+		head.position.y = lerpf(head.position.y, target_head_y + bob_y, clampf(delta * 11.0, 0.0, 1.0))
+		camera.position = camera.position.lerp(shake_offset, clampf(delta * 16.0, 0.0, 1.0))
 
 
 func _update_monsters(delta: float) -> void:
@@ -1752,7 +1867,7 @@ func _update_monsters(delta: float) -> void:
 			m.stun_timer = maxf(0.0, m.stun_timer - delta)
 			m.velocity = Vector3.ZERO
 			m.move_and_slide()
-			_animate_humanoid_rig(m.rig, m.anim_clock, 0.0, false, m.kind == "monster", "stun")
+			_animate_humanoid_rig(m.rig, m.anim_clock, 0.0, false, m.kind == "monster", "stun", delta)
 			m.update_spatial_audio(delta, sfx_enabled)
 			continue
 
@@ -1795,7 +1910,7 @@ func _update_monsters(delta: float) -> void:
 			m.freeze_timer = maxf(0.0, m.freeze_timer - delta)
 			m.velocity = Vector3.ZERO
 			m.move_and_slide()
-			_animate_humanoid_rig(m.rig, m.anim_clock, 0.0, false, false, "freeze")
+			_animate_humanoid_rig(m.rig, m.anim_clock, 0.0, false, false, "freeze", delta)
 			m.update_spatial_audio(delta, sfx_enabled)
 			continue
 
@@ -1806,9 +1921,9 @@ func _update_monsters(delta: float) -> void:
 			away_dir = away_dir.normalized()
 			m.velocity.x = away_dir.x * (m.patrol_speed * 1.1)
 			m.velocity.z = away_dir.z * (m.patrol_speed * 1.1)
-			m.face_yaw(atan2(away_dir.x, away_dir.z), delta, 8.0)
+			m.face_yaw(atan2(away_dir.x, away_dir.z), delta, 7.0)
 			m.move_and_slide()
-			_animate_humanoid_rig(m.rig, m.anim_clock, m.velocity.length(), false, false, "retreat")
+			_animate_humanoid_rig(m.rig, m.anim_clock, m.velocity.length(), false, false, "retreat", delta)
 			m.update_spatial_audio(delta, sfx_enabled)
 			continue
 
@@ -1858,12 +1973,12 @@ func _update_monsters(delta: float) -> void:
 		to_goal.y = 0.0
 		if to_goal.length() > 0.25:
 			var dir: Vector3 = to_goal.normalized()
-			m.velocity.x = dir.x * move_spd
-			m.velocity.z = dir.z * move_spd
-			m.face_point(goal_pos, delta, 8.5)
+			m.velocity.x = lerpf(m.velocity.x, dir.x * move_spd, clampf(delta * 9.0, 0.0, 1.0))
+			m.velocity.z = lerpf(m.velocity.z, dir.z * move_spd, clampf(delta * 9.0, 0.0, 1.0))
+			m.face_point(goal_pos, delta, 7.5)
 		else:
-			m.velocity.x = 0.0
-			m.velocity.z = 0.0
+			m.velocity.x = lerpf(m.velocity.x, 0.0, clampf(delta * 10.0, 0.0, 1.0))
+			m.velocity.z = lerpf(m.velocity.z, 0.0, clampf(delta * 10.0, 0.0, 1.0))
 
 		if not m.is_on_floor():
 			m.velocity.y -= 22.0 * delta
@@ -1894,7 +2009,8 @@ func _update_monsters(delta: float) -> void:
 				bleeding = true
 			_set_status("Атака: %s (-%.0f HP)" % [m.display_name, m.damage], 2.0)
 
-		var h_spd: float = Vector2(m.velocity.x, m.velocity.z).length()
+		var raw_h_spd: float = Vector2(m.velocity.x, m.velocity.z).length()
+		m.smooth_speed = lerpf(m.smooth_speed, raw_h_spd, clampf(delta * 10.0, 0.0, 1.0))
 		var pose_name: String = ""
 		if m.attack_anim_timer > 0.0:
 			pose_name = "attack"
@@ -1905,10 +2021,10 @@ func _update_monsters(delta: float) -> void:
 		elif m.alarm_timer > 5.5:
 			pose_name = "scan"
 
-		_animate_humanoid_rig(m.rig, m.anim_clock, h_spd, m.ai_state == MonsterUnit.ST_CHASE, m.kind == "monster", pose_name)
+		_animate_humanoid_rig(m.rig, m.anim_clock, m.smooth_speed, m.ai_state == MonsterUnit.ST_CHASE, m.kind == "monster", pose_name, delta)
 
-		if h_spd > 0.5:
-			m.step_timer -= delta * (h_spd / 2.8)
+		if m.smooth_speed > 0.5:
+			m.step_timer -= delta * (m.smooth_speed / 2.8)
 			if m.step_timer <= 0.0:
 				m.step_timer = 0.48
 				m.step_burst = 0.14
@@ -1968,9 +2084,9 @@ func _update_flashlight(delta: float) -> void:
 	var active_light: bool = flashlight_on and battery > 0.0 and blackout_timer <= 0.0
 	flashlight.visible = active_light
 	if active_light and battery < 15.0:
-		flashlight.light_energy = 2.0 + sin(world_clock * 28.0) * 1.1
+		flashlight.light_energy = 2.5 + sin(world_clock * 28.0) * 1.1
 	else:
-		flashlight.light_energy = 4.2
+		flashlight.light_energy = 5.0
 
 
 func _toggle_flashlight() -> void:
@@ -2024,6 +2140,17 @@ func _collect_nearby_items() -> void:
 			_set_status("Подобран предохранитель (%d/3)!" % fuses, 2.5)
 			return
 
+	if cache_node != null and is_instance_valid(cache_node) and player.global_position.distance_to(cache_pos_world) < 3.2:
+		cache_node.queue_free()
+		cache_node = null
+		secrets_found += 1
+		coins += 35
+		inventory[0] = int(inventory[0]) + 1
+		inventory[3] = int(inventory[3]) + 1
+		_save_game()
+		_set_status("Найден тайник! +35 монет, шприц и батарея.", 2.8)
+		return
+
 	if not generator_active and player.global_position.distance_to(generator_pos) < 3.5:
 		if fuses >= 3:
 			generator_active = true
@@ -2037,7 +2164,7 @@ func _collect_nearby_items() -> void:
 
 	if player.global_position.distance_to(exit_pos_world) < 3.5:
 		if generator_active:
-			_finish(true)
+			_begin_cutscene(true)
 		else:
 			_set_status("Сначала запустите генератор!", 2.2)
 		return
@@ -2059,6 +2186,32 @@ func _use_emp() -> void:
 			m.apply_emp(4.5)
 			stunned_count += 1
 	_set_status("EMP-импульс! Оглушено целей: %d" % stunned_count, 2.4)
+
+
+func _get_current_goal_pos() -> Vector3:
+	if generator_active:
+		return exit_pos_world
+	if fuses >= 3:
+		return generator_pos
+	var best_p: Vector3 = generator_pos
+	var best_d: float = 99999.0
+	for fp in fuse_positions:
+		if player != null:
+			var d: float = player.global_position.distance_to(fp)
+			if d < best_d:
+				best_d = d
+				best_p = fp
+	return best_p
+
+
+func _get_direction_to(target_pos: Vector3) -> String:
+	if player == null:
+		return ""
+	var dx: float = target_pos.x - player.global_position.x
+	var dz: float = target_pos.z - player.global_position.z
+	if absf(dx) > absf(dz):
+		return "ВОСТОК" if dx > 0.0 else "ЗАПАД"
+	return "ЮГ" if dz > 0.0 else "СЕВЕР"
 
 
 func _use_slot(slot_idx: int) -> void:
@@ -2096,7 +2249,7 @@ func _use_slot(slot_idx: int) -> void:
 	_update_hud()
 
 
-# ==================== HUD, ИНВЕНТАРЬ И ПАУЗА ====================
+# ==================== HUD, ИНВЕНТАРЬ И ОКНА ====================
 
 func _get_item_icon(slot_idx: int) -> ImageTexture:
 	if _item_icon_cache.has(slot_idx):
@@ -2164,7 +2317,7 @@ func _build_hud() -> void:
 
 	var top_bar := VBoxContainer.new()
 	top_bar.position = Vector2(18, 14)
-	top_bar.size = Vector2(400, 125)
+	top_bar.size = Vector2(440, 125)
 	top_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top_bar)
 
@@ -2196,8 +2349,8 @@ func _build_hud() -> void:
 
 	var top_right := VBoxContainer.new()
 	top_right.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	top_right.position = Vector2(-300, 14)
-	top_right.size = Vector2(280, 90)
+	top_right.position = Vector2(-340, 14)
+	top_right.size = Vector2(320, 90)
 	top_right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top_right)
 
@@ -2213,8 +2366,8 @@ func _build_hud() -> void:
 
 	status_label = Label.new()
 	status_label.set_anchors_preset(Control.PRESET_CENTER_TOP)
-	status_label.position = Vector2(-280, 22)
-	status_label.size = Vector2(560, 44)
+	status_label.position = Vector2(-320, 22)
+	status_label.size = Vector2(640, 44)
 	status_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_label.add_theme_font_size_override("font_size", 20)
 	status_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.35))
@@ -2223,7 +2376,7 @@ func _build_hud() -> void:
 	hint_label = Label.new()
 	hint_label.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_label.position = Vector2(20, -108)
-	hint_label.size = Vector2(580, 32)
+	hint_label.size = Vector2(680, 32)
 	hint_label.add_theme_font_size_override("font_size", 13)
 	hud_root.add_child(hint_label)
 
@@ -2259,28 +2412,88 @@ func _build_hud() -> void:
 	joystick_knob.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	joystick.add_child(joystick_knob)
 
+	# Только полезные кнопки действий + Рывок
 	var act_grid := GridContainer.new()
 	act_grid.columns = 2
 	act_grid.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
-	act_grid.position = Vector2(-268, -210)
+	act_grid.position = Vector2(-276, -245)
 	act_grid.add_theme_constant_override("separation", 6)
 	hud_root.add_child(act_grid)
 
-	action_pickup = _create_menu_button("ПОДОБРАТЬ [G]", Callable(self, "_collect_nearby_items"))
+	action_dash = _create_menu_button("РЫВОК [SPACE]", Callable(self, "_trigger_dash"))
 	action_sprint = _create_menu_button("СПРИНТ [SHIFT]", Callable(self, "_toggle_sprint_button"))
+	action_pickup = _create_menu_button("ВЗЯТЬ [G]", Callable(self, "_collect_nearby_items"))
 	action_hide = _create_menu_button("ШКАФ [E]", Callable(self, "_toggle_hide"))
 	action_flash = _create_menu_button("ФОНАРЬ [F]", Callable(self, "_toggle_flashlight"))
 	action_emp = _create_menu_button("EMP [Q]", Callable(self, "_use_emp"))
 	action_inv = _create_menu_button("ИНВ [I]", Callable(self, "_open_inventory"))
 	action_pause = _create_menu_button("ПАУЗА", Callable(self, "_pause_game"))
 
-	for b in [action_pickup, action_sprint, action_hide, action_flash, action_emp, action_inv, action_pause]:
-		b.custom_minimum_size = Vector2(126, 44)
+	for b in [action_dash, action_sprint, action_pickup, action_hide, action_flash, action_emp, action_inv, action_pause]:
+		b.custom_minimum_size = Vector2(130, 42)
 		act_grid.add_child(b)
 
+	_build_intro_panel()
+	_build_cutscene_panel()
 	_build_pause_panel()
 	_build_inventory_panel()
 	_build_end_panel()
+
+
+func _build_intro_panel() -> void:
+	intro_panel = PanelContainer.new()
+	intro_panel.visible = false
+	intro_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_style_panel(intro_panel, Color(0.03, 0.04, 0.06, 0.98), Color(0.88, 0.24, 0.28, 0.9))
+	hud_root.add_child(intro_panel)
+
+	var cc := CenterContainer.new()
+	cc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	intro_panel.add_child(cc)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 14)
+	cc.add_child(vb)
+
+	var st_lbl := Label.new()
+	st_lbl.text = STUDIO_NAME
+	st_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	st_lbl.add_theme_font_size_override("font_size", 36)
+	st_lbl.add_theme_color_override("font_color", Color(0.95, 0.26, 0.30))
+	vb.add_child(st_lbl)
+
+	var gr_lbl := Label.new()
+	gr_lbl.text = "Добро пожаловать в DARK SIGNAL.\nПроверь звук, фонарь и приготовься к спуску в тёмный сектор."
+	gr_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	gr_lbl.add_theme_font_size_override("font_size", 18)
+	vb.add_child(gr_lbl)
+
+	var skip_btn := _create_menu_button("ПРОДОЛЖИТЬ В МЕНЮ", Callable(self, "_finish_intro"))
+	skip_btn.custom_minimum_size = Vector2(260, 46)
+	vb.add_child(skip_btn)
+
+
+func _build_cutscene_panel() -> void:
+	cutscene_panel = PanelContainer.new()
+	cutscene_panel.visible = false
+	cutscene_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_style_panel(cutscene_panel, Color(0.03, 0.04, 0.07, 0.94), Color(0.92, 0.72, 0.22, 0.9))
+	hud_root.add_child(cutscene_panel)
+
+	var box := VBoxContainer.new()
+	box.name = "Box"
+	box.set_anchors_preset(Control.PRESET_CENTER)
+	box.position = Vector2(-340, -110)
+	box.size = Vector2(680, 220)
+	box.add_theme_constant_override("separation", 14)
+	cutscene_panel.add_child(box)
+
+	var txt := Label.new()
+	txt.name = "Text"
+	txt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	txt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.add_theme_font_size_override("font_size", 22)
+	box.add_child(txt)
 
 
 func _set_gameplay_hud_visible(vis: bool) -> void:
@@ -2291,7 +2504,7 @@ func _set_gameplay_hud_visible(vis: bool) -> void:
 		hotbar_container.visible = vis and show_bottom_hotbar
 	if hint_label != null:
 		hint_label.visible = vis and show_hints
-	for b in [action_pickup, action_sprint, action_hide, action_flash, action_emp, action_inv, action_pause]:
+	for b in [action_dash, action_sprint, action_pickup, action_hide, action_flash, action_emp, action_inv, action_pause]:
 		if b != null:
 			b.visible = vis
 
@@ -2312,8 +2525,18 @@ func _update_hud() -> void:
 	if status_label != null:
 		status_label.visible = status_timer > 0.0 and not status_message.is_empty()
 
+	if action_dash != null:
+		action_dash.text = "РЫВОК (%.1fс)" % dash_cooldown if dash_cooldown > 0.0 else "РЫВОК [SPACE]"
+
 	if target_info_label != null:
-		target_info_label.text = "Предохранители: %d/3 | Генератор: %s" % [fuses, "ВКЛ" if generator_active else "ВЫКЛ"]
+		var near_txt: String = _get_nearby_prompt_text()
+		var net_txt: String = ("ОНЛАЙН %dмс" % online_ping_ms) if online_enabled else "ОФЛАЙН"
+		target_info_label.text = "%s | Предохранители: %d/3 | Генератор: %s%s" % [
+			net_txt,
+			fuses,
+			"ВКЛ" if generator_active else "ВЫКЛ",
+			("  |  " + near_txt) if not near_txt.is_empty() else ""
+		]
 
 	if threat_label != null:
 		var alert_max: float = 0.0
@@ -2332,19 +2555,37 @@ func _update_hud() -> void:
 	if compass_label != null:
 		compass_label.visible = show_compass
 		if show_compass and player != null:
-			var goal: Vector3 = exit_pos_world if generator_active else (generator_pos if fuses >= 3 else (fuse_positions[0] if not fuse_positions.is_empty() else generator_pos))
+			var goal: Vector3 = _get_current_goal_pos()
 			var d_goal: float = player.global_position.distance_to(goal)
-			compass_label.text = "Цель: %.0f м" % d_goal
+			compass_label.text = "Цель: %.0f м (%s)" % [d_goal, _get_direction_to(goal)]
 
 	if hint_label != null:
 		hint_label.visible = show_hints
-		hint_label.text = "WASD/свайп — движение | Shift — спринт | G — подобрать | E — шкаф | I — инвентарь"
+		hint_label.text = "WASD/свайп — ход | Space — рывок | Shift — спринт | G — взять | E — шкаф | F — фонарь"
 
 	if hotbar_container != null:
 		hotbar_container.visible = show_bottom_hotbar
 		for i in range(mini(hotbar_buttons.size(), inventory.size())):
 			var prefix: String = "▶ " if i == active_slot else ""
 			hotbar_buttons[i].text = "%s%s: %d" % [prefix, SLOT_SHORT[i], int(inventory[i])]
+
+
+func _get_nearby_prompt_text() -> String:
+	if player == null:
+		return ""
+	for fn in active_fuses:
+		if fn != null and is_instance_valid(fn) and player.global_position.distance_to(fn.global_position) < 3.2:
+			return "[G] Предохранитель"
+	if cache_node != null and is_instance_valid(cache_node) and player.global_position.distance_to(cache_pos_world) < 3.2:
+		return "[G] Тайник"
+	if player.global_position.distance_to(generator_pos) < 3.5:
+		return "[G] Генератор"
+	if player.global_position.distance_to(exit_pos_world) < 3.5:
+		return "[G] Выход"
+	for lp in locker_positions:
+		if player.global_position.distance_to(lp) < 3.8:
+			return "[E] Шкафчик"
+	return ""
 
 
 func _build_pause_panel() -> void:
@@ -2474,7 +2715,7 @@ func _build_end_panel() -> void:
 	vb.add_child(_create_menu_button("В ГЛАВНОЕ МЕНЮ", Callable(self, "_return_to_menu_from_run")))
 
 
-# ==================== 3D-МЕНЮ, ОСМОТР ПЕРСОНАЖЕЙ И ВКЛАДКИ ====================
+# ==================== 3D-МЕНЮ, ВКЛАДКИ, ОНЛАЙН И НОВОСТИ ====================
 
 func _build_menu_3d() -> void:
 	menu_world = Node3D.new()
@@ -2484,15 +2725,10 @@ func _build_menu_3d() -> void:
 	menu_env = WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.04, 0.05, 0.07)
+	env.background_color = Color(0.06, 0.08, 0.11)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.45, 0.52, 0.65)
-	env.ambient_light_energy = 0.65
-	env.fog_enabled = true
-	env.fog_light_color = Color(0.10, 0.14, 0.20)
-	env.fog_density = 0.035
-	env.glow_enabled = not is_mobile_device
-	env.glow_intensity = 0.65
+	env.ambient_light_color = Color(0.55, 0.62, 0.75)
+	env.ambient_light_energy = 0.90
 	menu_env.environment = env
 	menu_world.add_child(menu_env)
 
@@ -2503,7 +2739,7 @@ func _build_menu_3d() -> void:
 	floor_mesh.height = 0.25
 	floor_mi.mesh = floor_mesh
 	floor_mi.position = Vector3(1.15, -0.12, 0.0)
-	var floor_mat := _mat_hd(Color(0.14, 0.16, 0.20), "metal_plate", 0.60, 0.28)
+	var floor_mat := _mat_hd(Color(0.18, 0.21, 0.26), "metal_plate", 0.60, 0.28)
 	floor_mi.material_override = floor_mat
 	menu_world.add_child(floor_mi)
 
@@ -2519,16 +2755,24 @@ func _build_menu_3d() -> void:
 
 	menu_light = DirectionalLight3D.new()
 	menu_light.rotation_degrees = Vector3(-38.0, 24.0, 0.0)
-	menu_light.light_energy = 1.85
-	menu_light.shadow_enabled = not is_mobile_device
+	menu_light.light_energy = 2.1
+	menu_light.shadow_enabled = false
 	menu_world.add_child(menu_light)
+
+	menu_halo_light = OmniLight3D.new()
+	menu_halo_light.position = Vector3(1.15, 1.8, 1.4)
+	menu_halo_light.light_color = Color(0.95, 0.35, 0.30)
+	menu_halo_light.light_energy = 2.2
+	menu_halo_light.omni_range = 6.5
+	menu_halo_light.shadow_enabled = false
+	menu_world.add_child(menu_halo_light)
 
 	var key_spot := SpotLight3D.new()
 	key_spot.position = Vector3(1.65, 2.35, 2.35)
 	key_spot.look_at_from_position(key_spot.position, Vector3(1.15, 1.32, 0.0), Vector3.UP)
 	key_spot.spot_range = 9.0
 	key_spot.spot_angle = 44.0
-	key_spot.light_energy = 3.8
+	key_spot.light_energy = 4.2
 	key_spot.light_color = Color(1.0, 0.95, 0.88)
 	key_spot.shadow_enabled = false
 	menu_world.add_child(key_spot)
@@ -2548,13 +2792,11 @@ func _apply_menu_biome_atmosphere(biome_id: int) -> void:
 		return
 	var env := menu_env.environment
 	if biome_id == 0:
-		env.background_color = Color(0.04, 0.05, 0.07)
-		env.fog_light_color = Color(0.11, 0.15, 0.21)
+		env.background_color = Color(0.06, 0.08, 0.12)
 		if menu_light != null:
 			menu_light.light_color = Color(0.84, 0.90, 0.98)
 	else:
-		env.background_color = Color(0.04, 0.06, 0.04)
-		env.fog_light_color = Color(0.13, 0.19, 0.13)
+		env.background_color = Color(0.05, 0.09, 0.06)
 		if menu_light != null:
 			menu_light.light_color = Color(0.75, 0.92, 0.72)
 
@@ -2582,13 +2824,13 @@ func _rebuild_preview_model(skin: Dictionary, role: String) -> void:
 	elif role == "digger":
 		arch = "heavy"
 	preview_rig = _build_humanoid_rig(skin, role, arch)
-	preview_rig.scale = Vector3(0.86, 0.86, 0.86)
+	preview_rig.scale = Vector3(0.82, 0.82, 0.82)
 	preview_anchor.add_child(preview_rig)
 
 	var pop := preview_rig.create_tween()
-	pop.set_trans(Tween.TRANS_BACK)
+	pop.set_trans(Tween.TRANS_ELASTIC)
 	pop.set_ease(Tween.EASE_OUT)
-	pop.tween_property(preview_rig, "scale", Vector3.ONE, 0.26)
+	pop.tween_property(preview_rig, "scale", Vector3.ONE, 0.55)
 
 	if showcase_toggle_btn != null:
 		match showcase_role:
@@ -2606,25 +2848,30 @@ func _rebuild_preview_model(skin: Dictionary, role: String) -> void:
 
 func _update_menu_3d(delta: float) -> void:
 	if menu_camera != null:
-		var target_cam_x: float = 1.15 if current_tab == "inspect_3d" else (1.25 if current_tab == "shop" else 1.20)
+		var target_cam_x: float = 1.25 if current_tab == "shop" else 1.20
 		var target_cam_y: float = 1.62 if close_up_camera else 1.48
 		var target_cam_z: float = 1.15 if close_up_camera else 2.55
-		menu_camera.position.x = lerpf(menu_camera.position.x, target_cam_x + sin(world_clock * 0.45) * 0.12, delta * 4.0)
-		menu_camera.position.y = lerpf(menu_camera.position.y, target_cam_y + cos(world_clock * 0.35) * 0.04, delta * 4.0)
-		menu_camera.position.z = lerpf(menu_camera.position.z, target_cam_z, delta * 4.0)
+		menu_camera.position.x = lerpf(menu_camera.position.x, target_cam_x + sin(world_clock * 0.75) * 0.20, clampf(delta * 5.0, 0.0, 1.0))
+		menu_camera.position.y = lerpf(menu_camera.position.y, target_cam_y + cos(world_clock * 0.65) * 0.08, clampf(delta * 5.0, 0.0, 1.0))
+		menu_camera.position.z = lerpf(menu_camera.position.z, target_cam_z, clampf(delta * 5.0, 0.0, 1.0))
 		var look_y: float = 1.62 if close_up_camera else 1.20
 		menu_camera.look_at(Vector3(1.15, look_y, 0.0), Vector3.UP)
+
+	if menu_halo_light != null:
+		menu_halo_light.position = Vector3(1.15 + cos(world_clock * 1.3) * 1.4, 1.6 + sin(world_clock * 1.8) * 0.35, sin(world_clock * 1.3) * 1.4)
+		menu_halo_light.light_energy = 2.0 + sin(world_clock * 2.5) * 0.55
+
 	if preview_anchor != null:
-		if not drag_preview and auto_rotate_preview and (current_tab == "showcase" or current_tab == "inspect_3d"):
-			preview_yaw += delta * 0.22
-		preview_anchor.rotation.y = lerpf(preview_anchor.rotation.y, preview_yaw, delta * 14.0)
+		if not drag_preview and auto_rotate_preview and current_tab == "showcase":
+			preview_yaw += delta * 0.36
+		preview_anchor.rotation.y = lerpf(preview_anchor.rotation.y, preview_yaw, clampf(delta * 12.0, 0.0, 1.0))
 	if preview_rig != null and is_instance_valid(preview_rig):
 		var prev_pose: String = ""
 		if showcase_role == "guard" or showcase_role == "digger":
 			prev_pose = "scan"
 		elif showcase_role == "roofer":
 			prev_pose = "perch"
-		_animate_humanoid_rig(preview_rig, world_clock, 0.0, false, showcase_role == "monster", prev_pose)
+		_animate_humanoid_rig(preview_rig, world_clock, 0.0, false, showcase_role == "monster", prev_pose, delta)
 
 
 func _handle_menu_preview_input(event: InputEvent) -> bool:
@@ -2634,7 +2881,8 @@ func _handle_menu_preview_input(event: InputEvent) -> bool:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			if mb.double_click and mb.position.x > viewport_size.x * 0.22 and mb.position.x < viewport_size.x * 0.85:
-				_reset_menu_camera_view()
+				preview_yaw = 0.25
+				close_up_camera = false
 				return true
 			if mb.pressed and mb.position.x > viewport_size.x * 0.22 and mb.position.x < viewport_size.x * 0.85:
 				drag_preview = true
@@ -2661,13 +2909,7 @@ func _handle_menu_preview_input(event: InputEvent) -> bool:
 	return false
 
 
-func _reset_menu_camera_view() -> void:
-	preview_yaw = 0.25
-	close_up_camera = false
-
-
 func _on_toggle_showcase_clicked() -> void:
-	_clear_try_on_silent()
 	match showcase_role:
 		"character":
 			_rebuild_preview_model(_get_skin_by_id(selected_guard_skin), "guard")
@@ -2687,7 +2929,6 @@ func _on_toggle_closeup_clicked() -> void:
 
 func _on_continue_clicked() -> void:
 	if has_active_run:
-		_clear_try_on_silent()
 		biome = saved_biome as Biome
 		difficulty = saved_difficulty as Difficulty
 		_start_game()
@@ -2704,8 +2945,8 @@ func _build_menu_ui() -> void:
 
 	left_panel = PanelContainer.new()
 	left_panel.position = Vector2(20, 20)
-	left_panel.size = Vector2(300, 620)
-	_style_panel(left_panel, Color(0.05, 0.06, 0.08, 0.86), Color(0.28, 0.34, 0.42, 0.78))
+	left_panel.size = Vector2(300, 660)
+	_style_panel(left_panel, Color(0.05, 0.06, 0.08, 0.88), Color(0.28, 0.34, 0.42, 0.78))
 	menu_layer.add_child(left_panel)
 
 	var left_box := VBoxContainer.new()
@@ -2719,8 +2960,8 @@ func _build_menu_ui() -> void:
 	left_box.add_child(title)
 
 	var ver := Label.new()
-	ver.text = "v" + GAME_VERSION
-	ver.add_theme_font_size_override("font_size", 12)
+	ver.text = "v" + GAME_VERSION + " • " + STUDIO_NAME
+	ver.add_theme_font_size_override("font_size", 11)
 	ver.add_theme_color_override("font_color", Color(0.65, 0.70, 0.78))
 	left_box.add_child(ver)
 
@@ -2741,11 +2982,13 @@ func _build_menu_ui() -> void:
 
 	left_box.add_child(_create_menu_button("КРУПНЫЙ ПЛАН / ОБЩИЙ", Callable(self, "_on_toggle_closeup_clicked")))
 	left_box.add_child(_create_menu_button("ИГРАТЬ", Callable(self, "_open_menu_tab").bind("play_setup")))
+	left_box.add_child(_create_menu_button("ОНЛАЙН", Callable(self, "_open_menu_tab").bind("online")))
 
 	continue_btn = _create_menu_button("ПРОДОЛЖИТЬ", Callable(self, "_on_continue_clicked"))
 	left_box.add_child(continue_btn)
 
 	left_box.add_child(_create_menu_button("МАГАЗИН", Callable(self, "_open_menu_tab").bind("shop")))
+	left_box.add_child(_create_menu_button("НОВОСТИ", Callable(self, "_open_menu_tab").bind("news")))
 	left_box.add_child(_create_menu_button("ДОСТИЖЕНИЯ", Callable(self, "_open_menu_tab").bind("achievements")))
 	left_box.add_child(_create_menu_button("НАСТРОЙКИ", Callable(self, "_open_menu_tab").bind("settings")))
 	left_box.add_child(_create_menu_button("ВЫХОД", Callable(self, "_quit_game")))
@@ -2802,19 +3045,11 @@ func _layout_menu_ui() -> void:
 
 
 func _quit_game() -> void:
-	_clear_try_on_silent()
 	_save_game()
 	get_tree().quit()
 
 
-func _clear_try_on_silent() -> void:
-	tried_on_skin_id = ""
-	tried_on_role = ""
-
-
 func _close_right_tab() -> void:
-	_clear_try_on_silent()
-	inspected_skin.clear()
 	current_tab = "showcase"
 	_rebuild_preview_model(_get_skin_by_id(selected_char_skin), "character")
 
@@ -2827,8 +3062,8 @@ func _close_right_tab() -> void:
 	panel_tween.set_parallel(true)
 	panel_tween.set_trans(Tween.TRANS_CUBIC)
 	panel_tween.set_ease(Tween.EASE_IN)
-	panel_tween.tween_property(right_card, "position:x", vs.x + 40.0, 0.18)
-	panel_tween.tween_property(right_card, "modulate:a", 0.0, 0.18)
+	panel_tween.tween_property(right_card, "position:x", vs.x + 40.0, 0.20)
+	panel_tween.tween_property(right_card, "modulate:a", 0.0, 0.20)
 	panel_tween.chain().tween_callback(func() -> void:
 		if current_tab == "showcase" and right_card != null:
 			right_card.visible = false
@@ -2836,9 +3071,6 @@ func _close_right_tab() -> void:
 
 
 func _open_menu_tab(tab_name: String) -> void:
-	if tab_name != "shop":
-		_clear_try_on_silent()
-		inspected_skin.clear()
 	current_tab = tab_name
 	_layout_menu_ui()
 	if right_card == null:
@@ -2847,17 +3079,17 @@ func _open_menu_tab(tab_name: String) -> void:
 	var vs: Vector2 = get_viewport().get_visible_rect().size
 	var target_x: float = vs.x - right_card.size.x - 20.0
 	right_card.visible = true
-	right_card.position = Vector2(vs.x + 30.0, 20.0)
+	right_card.position = Vector2(vs.x + 40.0, 20.0)
 	right_card.modulate = Color(1.0, 1.0, 1.0, 0.0)
 
 	if panel_tween != null and panel_tween.is_valid():
 		panel_tween.kill()
 	panel_tween = right_card.create_tween()
 	panel_tween.set_parallel(true)
-	panel_tween.set_trans(Tween.TRANS_CUBIC)
+	panel_tween.set_trans(Tween.TRANS_BACK)
 	panel_tween.set_ease(Tween.EASE_OUT)
-	panel_tween.tween_property(right_card, "position:x", target_x, 0.24)
-	panel_tween.tween_property(right_card, "modulate:a", 1.0, 0.24)
+	panel_tween.tween_property(right_card, "position:x", target_x, 0.30)
+	panel_tween.tween_property(right_card, "modulate:a", 1.0, 0.22)
 	_populate_menu_tab()
 
 
@@ -2871,15 +3103,102 @@ func _populate_menu_tab() -> void:
 		"play_setup":
 			tab_title.text = "ВЫБОР ВЫЛАЗКИ"
 			_build_play_setup_content()
+		"online":
+			tab_title.text = "ОНЛАЙН"
+			_build_online_content()
 		"shop":
 			tab_title.text = "МАГАЗИН"
 			_build_shop_content()
+		"news":
+			tab_title.text = "НОВОСТИ"
+			_build_news_content()
 		"achievements":
 			tab_title.text = "ДОСТИЖЕНИЯ"
 			_build_achievements_content()
 		"settings":
 			tab_title.text = "НАСТРОЙКИ"
 			_build_settings_content()
+
+
+func _toggle_online_enabled() -> void:
+	online_enabled = not online_enabled
+	_save_game()
+	_populate_menu_tab()
+
+
+func _set_online_mode(m: String) -> void:
+	online_mode = m
+	online_enabled = true
+	_save_game()
+	_populate_menu_tab()
+
+
+func _build_online_content() -> void:
+	var status_card := PanelContainer.new()
+	_style_panel(status_card, Color(0.08, 0.11, 0.16, 0.94), Color(0.28, 0.85, 0.58, 0.85))
+	tab_list.add_child(status_card)
+
+	var s_box := VBoxContainer.new()
+	s_box.add_theme_constant_override("separation", 4)
+	status_card.add_child(s_box)
+
+	var st_lbl := Label.new()
+	st_lbl.text = "СЕТЕВОЙ УЗЕЛ: %s" % ("АКТИВЕН" if online_enabled else "ОТКЛЮЧЁН")
+	st_lbl.add_theme_font_size_override("font_size", 16)
+	st_lbl.add_theme_color_override("font_color", Color(0.35, 0.95, 0.62) if online_enabled else Color(0.85, 0.45, 0.45))
+	s_box.add_child(st_lbl)
+
+	var info_lbl := Label.new()
+	info_lbl.text = "Пинг: %d мс  |  В сети: %d/4  |  Бонус награды: +15%%" % [online_ping_ms, online_players]
+	info_lbl.add_theme_font_size_override("font_size", 13)
+	s_box.add_child(info_lbl)
+
+	tab_list.add_child(_create_menu_button(
+		("✓ " if online_mode == "coop" and online_enabled else "") + "РЕЖИМ: КООП-ВЫЛАЗКА",
+		Callable(self, "_set_online_mode").bind("coop")
+	))
+	tab_list.add_child(_create_menu_button(
+		("✓ " if online_mode == "4v1" and online_enabled else "") + "РЕЖИМ: АСИММЕТРИЧНЫЙ 4V1",
+		Callable(self, "_set_online_mode").bind("4v1")
+	))
+	tab_list.add_child(_create_menu_button(
+		"ОНЛАЙН-ПОДКЛЮЧЕНИЕ: %s" % ("ВКЛ" if online_enabled else "ВЫКЛ"),
+		Callable(self, "_toggle_online_enabled")
+	))
+
+	var quick_btn := _create_menu_button("ВОЙТИ В СЕССИЮ", Callable(self, "_start_game"))
+	quick_btn.custom_minimum_size = Vector2(0, 48)
+	tab_list.add_child(quick_btn)
+
+
+func _build_news_content() -> void:
+	for item in NEWS_ITEMS:
+		var card := PanelContainer.new()
+		_style_panel(card, Color(0.08, 0.10, 0.14, 0.94), Color(0.32, 0.62, 0.92, 0.8))
+		tab_list.add_child(card)
+
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+
+		var date_l := Label.new()
+		date_l.text = str(item.get("date", ""))
+		date_l.add_theme_font_size_override("font_size", 12)
+		date_l.add_theme_color_override("font_color", Color(0.98, 0.78, 0.25))
+		box.add_child(date_l)
+
+		var title_l := Label.new()
+		title_l.text = str(item.get("title", ""))
+		title_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		title_l.add_theme_font_size_override("font_size", 16)
+		box.add_child(title_l)
+
+		var body_l := Label.new()
+		body_l.text = str(item.get("body", ""))
+		body_l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		body_l.add_theme_font_size_override("font_size", 13)
+		body_l.add_theme_color_override("font_color", Color(0.78, 0.84, 0.90))
+		box.add_child(body_l)
 
 
 func _select_biome_in_setup(b: Biome) -> void:
@@ -2935,7 +3254,6 @@ func _build_play_setup_content() -> void:
 
 func _set_shop_filter(new_filter: String) -> void:
 	shop_filter = new_filter
-	inspected_skin.clear()
 	if shop_filter == "guard":
 		_rebuild_preview_model(_get_skin_by_id(selected_guard_skin), "guard")
 	elif shop_filter == "monster":
@@ -3149,16 +3467,32 @@ func _create_menu_button(caption: String, callback: Callable) -> Button:
 	normal.set_corner_radius_all(6)
 
 	var hover := normal.duplicate() as StyleBoxFlat
-	hover.bg_color = Color(0.18, 0.21, 0.28, 0.96)
-	hover.border_color = Color(0.88, 0.24, 0.28, 1.0)
+	hover.bg_color = Color(0.19, 0.22, 0.30, 0.98)
+	hover.border_color = Color(0.95, 0.26, 0.30, 1.0)
 
 	btn.add_theme_stylebox_override("normal", normal)
 	btn.add_theme_stylebox_override("hover", hover)
 	btn.add_theme_stylebox_override("pressed", hover)
 
+	btn.mouse_entered.connect(func() -> void:
+		var tw := btn.create_tween()
+		tw.set_trans(Tween.TRANS_CUBIC)
+		tw.set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "position:x", 6.0, 0.12)
+	)
+	btn.mouse_exited.connect(func() -> void:
+		var tw := btn.create_tween()
+		tw.set_trans(Tween.TRANS_CUBIC)
+		tw.set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "position:x", 0.0, 0.12)
+	)
+
 	if callback.is_valid():
 		btn.pressed.connect(func() -> void:
 			click_burst = 0.06
+			var press_tw := btn.create_tween()
+			press_tw.tween_property(btn, "modulate", Color(1.25, 1.25, 1.25, 1.0), 0.06)
+			press_tw.tween_property(btn, "modulate", Color(1.0, 1.0, 1.0, 1.0), 0.10)
 			callback.call()
 		)
 	return btn
@@ -3281,19 +3615,10 @@ func _mat_hd(color: Color, pattern_kind: String, rough: float, metal: float, str
 	return m
 
 
-# ==================== 3D-РИГИ И АНИМАЦИЯ ====================
+# ==================== ПЛАВНЫЕ 3D-РИГИ И АНИМАЦИИ ====================
 
-func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing: bool, is_monster: bool, pose_name: String) -> void:
+func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing: bool, is_monster: bool, pose_name: String, delta: float = 0.016) -> void:
 	if rig == null or not is_instance_valid(rig):
-		return
-
-	if rig.has_meta("external") and bool(rig.get_meta("external")):
-		var ext_anim := rig.get_meta("ext_anim", null) as AnimationPlayer
-		if ext_anim != null:
-			var state_key: String = pose_name if not pose_name.is_empty() else ("run" if move_speed > 3.2 else ("walk" if move_speed > 0.25 else "idle"))
-			var clip_name: String = str(EXTERNAL_ANIM_NAMES.get(state_key, "idle"))
-			if ext_anim.has_animation(clip_name) and ext_anim.current_animation != clip_name:
-				ext_anim.play(clip_name)
 		return
 
 	var pelvis := rig.get_node_or_null("Pelvis") as Node3D
@@ -3306,46 +3631,57 @@ func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing:
 	var l_leg := pelvis.get_node_or_null("LeftLeg") as Node3D if pelvis != null else null
 	var r_leg := pelvis.get_node_or_null("RightLeg") as Node3D if pelvis != null else null
 
+	var smooth_k: float = clampf(delta * 10.0, 0.05, 1.0)
 	var base_hunch: float = float(rig.get_meta("hunch", 0.0))
-	var stride_freq: float = (10.5 if is_chasing else 6.8) if move_speed > 0.25 else 1.8
-	var swing: float = clampf(move_speed / 4.2, 0.0, 1.25) * (0.68 if not is_monster else 0.85)
+	var stride_freq: float = (10.0 if is_chasing else 6.4) if move_speed > 0.2 else 2.1
+	var swing: float = clampf(move_speed / 4.2, 0.0, 1.2) * (0.72 if not is_monster else 0.88)
 	var phase: float = t * stride_freq
 
 	if pelvis != null:
-		pelvis.position.y = 0.92 + (absf(sin(phase)) * 0.055 * swing if move_speed > 0.25 else sin(t * 2.0) * 0.015)
+		var target_py: float = 0.92 + (absf(sin(phase)) * 0.05 * swing if move_speed > 0.2 else sin(t * 2.5) * 0.025)
+		pelvis.position.y = lerpf(pelvis.position.y, target_py, smooth_k)
 
 	if torso != null:
 		var extra_lean: float = -0.18 if is_chasing else 0.0
-		torso.rotation.x = base_hunch + extra_lean + sin(phase * 2.0) * 0.03 * swing
-		torso.rotation.y = sin(phase) * 0.08 * swing
+		var target_tx: float = base_hunch + extra_lean + sin(phase * 2.0) * 0.03 * swing + (sin(t * 1.9) * 0.025 if move_speed <= 0.2 else 0.0)
+		var target_ty: float = sin(phase) * 0.08 * swing + (sin(t * 1.4) * 0.05 if move_speed <= 0.2 else 0.0)
+		torso.rotation.x = lerp_angle(torso.rotation.x, target_tx, smooth_k)
+		torso.rotation.y = lerp_angle(torso.rotation.y, target_ty, smooth_k)
+
+	if chest != null:
+		var breathe: float = sin(t * 2.8) * 0.032
+		chest.scale = chest.scale.lerp(Vector3(1.0 + breathe, 1.0 + breathe * 0.6, 1.0 + breathe), smooth_k)
 
 	if head != null:
-		if pose_name == "scan":
-			head.rotation.y = sin(t * 2.6) * 0.55
-		else:
-			head.rotation.y = -sin(phase) * 0.06 * swing
-		head.rotation.x = sin(t * 1.9) * 0.06
+		var target_hy: float = sin(t * 2.6) * 0.58 if pose_name == "scan" else (sin(t * 1.7) * 0.22 - sin(phase) * 0.06 * swing)
+		var target_hx: float = sin(t * 2.1) * 0.08 + (-0.12 if is_monster else 0.0)
+		head.rotation.y = lerp_angle(head.rotation.y, target_hy, smooth_k)
+		head.rotation.x = lerp_angle(head.rotation.x, target_hx, smooth_k)
 
 	if l_leg != null and r_leg != null:
-		l_leg.rotation.x = sin(phase) * swing
-		r_leg.rotation.x = -sin(phase) * swing
+		l_leg.rotation.x = lerp_angle(l_leg.rotation.x, sin(phase) * swing, smooth_k)
+		r_leg.rotation.x = lerp_angle(r_leg.rotation.x, -sin(phase) * swing, smooth_k)
 		var l_knee := l_leg.get_node_or_null("LeftShin") as Node3D
 		var r_knee := r_leg.get_node_or_null("RightShin") as Node3D
 		if l_knee != null:
-			l_knee.rotation.x = maxf(0.0, -cos(phase)) * 0.65 * swing
+			l_knee.rotation.x = lerp_angle(l_knee.rotation.x, maxf(0.0, -cos(phase)) * 0.65 * swing, smooth_k)
 		if r_knee != null:
-			r_knee.rotation.x = maxf(0.0, cos(phase)) * 0.65 * swing
+			r_knee.rotation.x = lerp_angle(r_knee.rotation.x, maxf(0.0, cos(phase)) * 0.65 * swing, smooth_k)
 
 	if l_arm != null and r_arm != null:
+		var target_lx: float = -cos(phase) * swing * 0.72 + (sin(t * 2.2) * 0.08 if move_speed <= 0.2 else 0.0)
+		var target_rx: float = cos(phase) * swing * 0.72 - (0.35 if str(rig.get_meta("style", "")) == "guard" else 0.0) + (cos(t * 2.2) * 0.08 if move_speed <= 0.2 else 0.0)
 		if pose_name == "attack":
-			r_arm.rotation.x = -1.35 + sin(t * 22.0) * 0.45
-			l_arm.rotation.x = -0.75
+			target_rx = -1.35 + sin(t * 20.0) * 0.42
+			target_lx = -0.75
 		elif pose_name == "freeze":
-			l_arm.rotation.x = -0.55
-			r_arm.rotation.x = -0.55
-		else:
-			l_arm.rotation.x = -cos(phase) * swing * 0.72
-			r_arm.rotation.x = cos(phase) * swing * 0.72 - (0.35 if str(rig.get_meta("style", "")) == "guard" else 0.0)
+			target_lx = -0.55
+			target_rx = -0.55
+		elif pose_name == "perch":
+			target_lx = -0.35 + sin(t * 2.6) * 0.14
+			target_rx = -0.45 + cos(t * 2.6) * 0.14
+		l_arm.rotation.x = lerp_angle(l_arm.rotation.x, target_lx, smooth_k)
+		r_arm.rotation.x = lerp_angle(r_arm.rotation.x, target_rx, smooth_k)
 
 
 func _resolve_rig_style(skin: Dictionary, role: String) -> String:
@@ -3368,10 +3704,6 @@ func _resolve_rig_style(skin: Dictionary, role: String) -> String:
 
 func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> Node3D:
 	var style: String = _resolve_rig_style(skin, role)
-	var external: Node3D = _try_external_rig(style)
-	if external != null:
-		return external
-
 	var root := Node3D.new()
 	root.name = "VisualRig"
 	root.set_meta("style", style)
@@ -3382,13 +3714,12 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	var is_roofer: bool = style == "roofer" or is_digger
 
 	var raw_skin_tone: Color = skin.get("skin_tone", Color(0.76, 0.56, 0.43))
-	var body_color: Color = skin.get("body_color", Color(0.16, 0.22, 0.28))
+	var body_color: Color = skin.get("body_color", Color(0.18, 0.25, 0.33))
 	var accent_color: Color = skin.get("accent_color", Color(0.92, 0.48, 0.12))
 	var eye_color: Color = skin.get("eye_color", Color(0.22, 0.64, 0.88))
 	var hat_type: String = str(skin.get("hat", "none"))
 
 	var skin_mat := _mat_hd(raw_skin_tone, "skin", 0.52, 0.02, raw_skin_tone.darkened(0.22))
-	var shadow_skin_mat := _mat_hd(raw_skin_tone.darkened(0.18), "skin", 0.58, 0.02)
 	var lip_mat := _mat_hd(raw_skin_tone.darkened(0.32), "skin", 0.34, 0.02)
 	var cloth_mat := _mat_hd(body_color, "chitin" if is_monster else "cloth", 0.72, 0.14 if not is_monster else 0.26, accent_color)
 	var accent_mat := _mat_hd(accent_color, "guard_vest" if is_guard else "cloth", 0.48, 0.36 if is_guard else 0.22, Color(0.98, 0.92, 0.72))
@@ -3409,17 +3740,15 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		"guard":
 			width_mul = 1.08
 			scale_h = 1.04
-			hunch = -0.02
 		"roofer":
 			width_mul = 0.90
 			scale_h = 1.06
 			arm_len_mul = 1.12
-			hunch = -0.16
+			hunch = -0.14
 		"digger":
 			width_mul = 1.16
 			scale_h = 0.96
-			arm_len_mul = 1.02
-			hunch = -0.24
+			hunch = -0.22
 
 	if is_monster:
 		match archetype:
@@ -3432,7 +3761,7 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 				scale_h = 0.98
 				width_mul = 0.92
 				arm_len_mul = 1.18
-				hunch = -0.40
+				hunch = -0.38
 			"heavy":
 				scale_h = 1.15
 				width_mul = 1.45
@@ -3447,20 +3776,8 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	_add_rig_part(pelvis, "PelvisMesh", Vector3(0.38 * width_mul, 0.21, 0.25 * width_mul), Vector3.ZERO, cloth_mat)
 
 	if not is_monster:
-		_add_rig_part(pelvis, "HipL", Vector3(0.08 * width_mul, 0.14, 0.21 * width_mul), Vector3(-0.18 * width_mul, 0.01, 0.0), joint_mat)
-		_add_rig_part(pelvis, "HipR", Vector3(0.08 * width_mul, 0.14, 0.21 * width_mul), Vector3(0.18 * width_mul, 0.01, 0.0), joint_mat)
 		_add_rig_part(pelvis, "Belt", Vector3(0.39 * width_mul, 0.072, 0.27 * width_mul), Vector3(0.0, 0.068, 0.0), accent_mat)
-		_add_rig_part(pelvis, "BeltBuckle", Vector3(0.076, 0.064, 0.038), Vector3(0.0, 0.068, -0.14 * width_mul), metal_mat)
-		_add_rig_part(pelvis, "PouchL", Vector3(0.092, 0.125, 0.092), Vector3(-0.22 * width_mul, 0.02, -0.02), accent_mat)
-		_add_rig_part(pelvis, "PouchR", Vector3(0.092, 0.125, 0.092), Vector3(0.22 * width_mul, 0.02, -0.02), accent_mat)
 		_add_rig_part(pelvis, "BackPack", Vector3(0.27, 0.31, 0.13), Vector3(0.0, 0.24, 0.18), joint_mat)
-		if is_roofer:
-			_add_rig_part(pelvis, "CarabinerL", Vector3(0.04, 0.08, 0.04), Vector3(-0.21, -0.06, -0.05), metal_mat)
-			_add_rig_part(pelvis, "CarabinerR", Vector3(0.04, 0.08, 0.04), Vector3(0.21, -0.06, -0.05), metal_mat)
-			_add_rig_part(pelvis, "RopeCoil", Vector3(0.16, 0.09, 0.16), Vector3(0.0, -0.04, 0.19), accent_mat)
-		if is_guard:
-			_add_rig_part(pelvis, "Holster", Vector3(0.09, 0.18, 0.11), Vector3(0.24 * width_mul, -0.05, -0.03), metal_mat)
-			_add_rig_part(pelvis, "BatonCase", Vector3(0.05, 0.24, 0.05), Vector3(-0.24 * width_mul, -0.08, 0.03), metal_mat)
 
 	var torso := Node3D.new()
 	torso.name = "Torso"
@@ -3468,12 +3785,8 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	torso.rotation.x = hunch
 	pelvis.add_child(torso)
 
-	var waist_w: float = (0.285 if style == "roofer" else 0.315) * width_mul
-	_add_rig_part(torso, "Waist", Vector3(waist_w, 0.13 * scale_h, 0.205 * width_mul), Vector3(0.0, 0.065 * scale_h, 0.0), cloth_mat if not is_monster else skin_mat)
+	_add_rig_part(torso, "Waist", Vector3(0.31 * width_mul, 0.13 * scale_h, 0.21 * width_mul), Vector3(0.0, 0.065 * scale_h, 0.0), cloth_mat if not is_monster else skin_mat)
 	_add_rig_part(torso, "Abdomen", Vector3(0.345 * width_mul, 0.16 * scale_h, 0.225 * width_mul), Vector3(0.0, 0.20 * scale_h, 0.0), cloth_mat if not is_monster else skin_mat)
-	if not is_monster:
-		_add_rig_part(torso, "WaistLineL", Vector3(0.032, 0.12 * scale_h, 0.16 * width_mul), Vector3(-waist_w * 0.52, 0.065 * scale_h, 0.0), shadow_skin_mat if style == "roofer" else joint_mat)
-		_add_rig_part(torso, "WaistLineR", Vector3(0.032, 0.12 * scale_h, 0.16 * width_mul), Vector3(waist_w * 0.52, 0.065 * scale_h, 0.0), shadow_skin_mat if style == "roofer" else joint_mat)
 
 	var chest := Node3D.new()
 	chest.name = "Chest"
@@ -3481,26 +3794,15 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	torso.add_child(chest)
 	_add_rig_part(chest, "ChestMesh", Vector3(0.48 * width_mul, 0.32 * scale_h, 0.295 * width_mul), Vector3(0.0, 0.15 * scale_h, 0.0), cloth_mat)
 
-	if not is_monster:
-		_add_rig_part(chest, "PecL", Vector3(0.17 * width_mul, 0.11, 0.045), Vector3(-0.10 * width_mul, 0.21, -0.145), accent_mat if is_guard else cloth_mat)
-		_add_rig_part(chest, "PecR", Vector3(0.17 * width_mul, 0.11, 0.045), Vector3(0.10 * width_mul, 0.21, -0.145), accent_mat if is_guard else cloth_mat)
-		_add_rig_part(chest, "Collar", Vector3(0.23, 0.042, 0.21), Vector3(0.0, 0.31, 0.0), accent_mat)
-		var strap_l := _add_rig_part(chest, "StrapL", Vector3(0.068, 0.32, 0.31), Vector3(-0.12, 0.15, 0.0), accent_mat)
-		strap_l.rotation.z = -0.14 if is_roofer else 0.0
-		var strap_r := _add_rig_part(chest, "StrapR", Vector3(0.068, 0.32, 0.31), Vector3(0.12, 0.15, 0.0), accent_mat)
-		strap_r.rotation.z = 0.14 if is_roofer else 0.0
-		_add_rig_part(chest, "ChestPlate", Vector3(0.22, 0.15, 0.036), Vector3(0.0, 0.16, -0.162), accent_mat if is_guard else joint_mat)
-		_add_rig_part(chest, "RadioBox", Vector3(0.085, 0.13, 0.055), Vector3(0.16, 0.19, -0.155), metal_mat)
-		_add_rig_part(chest, "Antenna", Vector3(0.014, 0.18, 0.014), Vector3(0.18, 0.32, -0.155), metal_mat)
-		if is_guard:
-			var ref_mat := _material(Color(0.98, 0.78, 0.18), true)
-			_add_rig_part(chest, "ReflectStripFront", Vector3(0.495 * width_mul, 0.034, 0.315 * width_mul), Vector3(0.0, 0.08, 0.0), ref_mat)
-			_add_rig_part(chest, "GuardBeacon", Vector3(0.055, 0.045, 0.055), Vector3(-0.17 * width_mul, 0.28, -0.05), _material(Color(1.0, 0.18, 0.18), true))
-	else:
+	if is_guard:
+		var siren_mat := _material(Color(1.0, 0.15, 0.15), true)
+		siren_mat.emission_energy_multiplier = 0.5
+		_add_rig_sphere(chest, "ShoulderSiren", 0.042, Vector3(-0.32, 0.40, 0.0), siren_mat)
+		root.set_meta("alarm_mat", siren_mat)
+	elif is_monster:
 		for r in range(4):
 			var ry: float = 0.06 + float(r) * 0.075
 			_add_rig_part(chest, "Rib_%d" % r, Vector3(0.46 * width_mul, 0.038, 0.32 * width_mul), Vector3(0.0, ry, 0.0), tooth_mat if r % 2 == 0 else joint_mat)
-			_add_rig_part(chest, "SpineSpike_%d" % r, Vector3(0.05, 0.14, 0.075), Vector3(0.0, ry + 0.01, 0.18), tooth_mat)
 
 	var shoulder_span: float = 0.30 * width_mul
 	_add_rig_sphere(chest, "LeftShoulder", 0.108 * width_mul, Vector3(-shoulder_span, 0.26 * scale_h, 0.0), accent_mat if not is_monster else joint_mat)
@@ -3511,9 +3813,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	neck.position = Vector3(0.0, 0.31 * scale_h, -0.02 if is_monster else 0.0)
 	chest.add_child(neck)
 	_add_rig_part(neck, "NeckMesh", Vector3(0.132 * width_mul, 0.135 * scale_h, 0.132 * width_mul), Vector3(0.0, 0.068 * scale_h, 0.0), skin_mat)
-	if not is_monster:
-		_add_rig_part(neck, "NeckCollarShadow", Vector3(0.138 * width_mul, 0.025, 0.138 * width_mul), Vector3(0.0, 0.018, 0.0), shadow_skin_mat)
-		_add_rig_part(neck, "AdamApple", Vector3(0.036, 0.042, 0.030), Vector3(0.0, 0.085, -0.066), shadow_skin_mat)
 
 	var head_node := Node3D.new()
 	head_node.name = "Head"
@@ -3530,33 +3829,8 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	head_node.add_child(cranium)
 
 	if not is_monster:
-		_add_rig_part(head_node, "JawLine", Vector3(0.154, 0.042, 0.132), Vector3(0.0, 0.055, -0.056), shadow_skin_mat)
-		var chin_main := _add_rig_sphere(head_node, "ChinTip", 0.044, Vector3(0.0, 0.034, -0.106), skin_mat)
-		chin_main.scale = Vector3(1.15, 0.85, 1.0)
-		_add_rig_part(head_node, "ChinBase", Vector3(0.088, 0.040, 0.088), Vector3(0.0, 0.024, -0.082), shadow_skin_mat)
-		_add_rig_part(head_node, "UnderLipCrease", Vector3(0.056, 0.012, 0.024), Vector3(0.0, 0.055, -0.136), shadow_skin_mat)
-
 		for side in [-1.0, 1.0]:
 			var s: float = float(side)
-			_add_rig_sphere(head_node, "Cheek", 0.047, Vector3(s * 0.076, 0.118, -0.098), skin_mat)
-			_add_rig_part(head_node, "JawAngle", Vector3(0.042, 0.065, 0.068), Vector3(s * 0.098, 0.068, -0.032), shadow_skin_mat)
-
-			var ear_group := Node3D.new()
-			ear_group.name = "EarL" if s < 0.0 else "EarR"
-			ear_group.position = Vector3(s * 0.150, 0.148, 0.005)
-			head_node.add_child(ear_group)
-			_add_rig_part(ear_group, "Pinna", Vector3(0.034, 0.088, 0.052), Vector3(0.0, 0.006, 0.0), skin_mat)
-			var helix := _add_rig_part(ear_group, "HelixRidge", Vector3(0.022, 0.078, 0.024), Vector3(s * 0.010, 0.010, 0.014), shadow_skin_mat)
-			helix.rotation.x = 0.12
-			_add_rig_part(ear_group, "InnerEar", Vector3(0.020, 0.054, 0.030), Vector3(-s * 0.009, 0.006, 0.0), lip_mat)
-			_add_rig_sphere(ear_group, "Lobe", 0.022, Vector3(0.0, -0.038, 0.0), lip_mat)
-
-			_add_rig_sphere(head_node, "NoseWing", 0.017, Vector3(s * 0.026, 0.121, -0.146), skin_mat)
-			_add_rig_sphere(head_node, "Nostril", 0.011, Vector3(s * 0.021, 0.117, -0.154), lip_mat)
-
-			var brow := _add_rig_part(head_node, "Eyebrow", Vector3(0.066, 0.020, 0.028), Vector3(s * 0.054, 0.192, -0.132), accent_mat)
-			brow.rotation.z = -s * 0.14
-
 			var eye_x: float = s * 0.054
 			var eye_y: float = 0.158
 			var eye_z: float = -0.130
@@ -3564,32 +3838,12 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 			_add_rig_sphere(head_node, "Iris", 0.0155, Vector3(eye_x, eye_y, eye_z - 0.015), iris_mat)
 			_add_rig_sphere(head_node, "Pupil", 0.0085, Vector3(eye_x, eye_y, eye_z - 0.023), pupil_mat)
 			_add_rig_sphere(head_node, "EyeHighlight", 0.0042, Vector3(eye_x + 0.0045, eye_y + 0.0045, eye_z - 0.026), highlight_mat)
-			_add_rig_part(head_node, "UpperEyelid", Vector3(0.054, 0.013, 0.034), Vector3(eye_x, eye_y + 0.021, eye_z - 0.005), lip_mat)
-			_add_rig_part(head_node, "LowerEyelid", Vector3(0.050, 0.009, 0.030), Vector3(eye_x, eye_y - 0.020, eye_z - 0.004), shadow_skin_mat)
-
-		var nose_bridge := _add_rig_part(head_node, "NoseBridge", Vector3(0.038, 0.072, 0.054), Vector3(0.0, 0.156, -0.136), skin_mat)
-		nose_bridge.rotation.x = -0.26
-		var nose_tip := _add_rig_sphere(head_node, "NoseTip", 0.028, Vector3(0.0, 0.124, -0.160), lip_mat)
-		nose_tip.scale = Vector3(1.12, 0.92, 1.0)
-
-		_add_rig_part(head_node, "UpperLip", Vector3(0.074, 0.017, 0.028), Vector3(0.0, 0.088, -0.141), lip_mat)
-		_add_rig_part(head_node, "MouthLine", Vector3(0.068, 0.009, 0.024), Vector3(0.0, 0.078, -0.142), mouth_mat)
-		_add_rig_part(head_node, "LowerLip", Vector3(0.066, 0.018, 0.026), Vector3(0.0, 0.068, -0.140), lip_mat)
+		_add_rig_part(head_node, "MouthLine", Vector3(0.068, 0.009, 0.024), Vector3(0.0, 0.078, -0.142), lip_mat)
 	else:
-		_add_rig_part(head_node, "BrowRidge", Vector3(0.19, 0.035, 0.085), Vector3(0.0, 0.188, -0.118), joint_mat)
 		for side in [-1.0, 1.0]:
 			var s: float = float(side)
-			_add_rig_part(head_node, "MonsterEar", Vector3(0.038, 0.10, 0.058), Vector3(s * 0.152, 0.165, 0.01), joint_mat)
 			_add_rig_sphere(head_node, "Eye", 0.028, Vector3(s * 0.052, 0.155, -0.128), iris_mat)
 		_add_rig_part(head_node, "MouthCavity", Vector3(0.165, 0.098, 0.135), Vector3(0.0, 0.082, -0.098), mouth_mat)
-		_add_rig_part(head_node, "Tongue", Vector3(0.078, 0.024, 0.092), Vector3(0.0, 0.056, -0.115), lip_mat)
-		_add_rig_part(head_node, "LowerJaw", Vector3(0.17, 0.050, 0.155), Vector3(0.0, 0.036, -0.108), joint_mat)
-		for t in [-2, -1, 0, 1, 2]:
-			var tx: float = float(t) * 0.030
-			var upper_tooth := _add_rig_part(head_node, "UTooth_%d" % t, Vector3(0.019, 0.044, 0.019), Vector3(tx, 0.104, -0.152), tooth_mat)
-			upper_tooth.rotation.x = 0.15
-			var lower_tooth := _add_rig_part(head_node, "LTooth_%d" % t, Vector3(0.018, 0.038, 0.018), Vector3(tx + 0.01, 0.064, -0.148), tooth_mat)
-			lower_tooth.rotation.x = -0.15
 
 	_build_headgear(head_node, hat_type, accent_color, iris_mat, metal_mat, tooth_mat)
 
@@ -3609,7 +3863,7 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		var forearm := Node3D.new()
 		forearm.name = side_name + "Forearm"
 		forearm.position = Vector3(0.0, -upper_arm_len, 0.0)
-		forearm.rotation.x = 0.24 if is_monster else (0.28 if is_guard else 0.14)
+		forearm.rotation.x = 0.24 if is_monster else 0.14
 		arm_pivot.add_child(forearm)
 		_add_rig_part(forearm, side_name + "ForearmMesh", Vector3(0.096 * width_mul, forearm_len, 0.096 * width_mul), Vector3(0.0, -forearm_len * 0.5, 0.0), joint_mat if is_guard else skin_mat)
 
@@ -3618,18 +3872,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		hand.position = Vector3(0.0, -forearm_len, 0.0)
 		forearm.add_child(hand)
 		_add_rig_part(hand, side_name + "HandMesh", Vector3(0.098 * width_mul, 0.11, 0.058), Vector3(0.0, -0.055, 0.0), joint_mat if (is_guard or is_roofer) else skin_mat)
-
-		if is_guard and s > 0.0:
-			_add_rig_part(hand, "GuardFlashlight", Vector3(0.045, 0.045, 0.18), Vector3(0.0, -0.07, -0.11), metal_mat)
-			_add_rig_sphere(hand, "GuardTorchLens", 0.022, Vector3(0.0, -0.07, -0.205), _material(Color(1.0, 0.96, 0.78), true))
-
-		if is_monster:
-			for c in [-1, 0, 1]:
-				var claw := _add_rig_part(hand, "Claw_%d" % c, Vector3(0.021, 0.14, 0.021), Vector3(float(c) * 0.028, -0.16, -0.026), tooth_mat)
-				claw.rotation.x = -0.24
-		else:
-			for f in [-1, 0, 1]:
-				_add_rig_part(hand, "Finger_%d" % f, Vector3(0.020, 0.060, 0.024), Vector3(float(f) * 0.025, -0.128, -0.012), joint_mat if (is_guard or is_roofer) else skin_mat)
 
 	var thigh_len: float = 0.42 * scale_h
 	var shin_len: float = 0.42 * scale_h
@@ -3643,9 +3885,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		pelvis.add_child(leg_pivot)
 
 		_add_rig_part(leg_pivot, side_name + "Thigh", Vector3(0.146 * width_mul, thigh_len, 0.148 * width_mul), Vector3(0.0, -thigh_len * 0.5, 0.0), cloth_mat)
-		_add_rig_part(leg_pivot, side_name + "ThighOuter", Vector3(0.034 * width_mul, thigh_len * 0.72, 0.11 * width_mul), Vector3(s * 0.075 * width_mul, -thigh_len * 0.46, 0.0), accent_mat if (is_roofer or is_guard) else joint_mat)
-		if is_roofer or is_guard:
-			_add_rig_part(leg_pivot, side_name + "KneePad", Vector3(0.154 * width_mul, 0.082, 0.072), Vector3(0.0, -thigh_len, -0.068), accent_mat if is_roofer else metal_mat)
 		_add_rig_sphere(leg_pivot, side_name + "Knee", 0.080 * width_mul, Vector3(0.0, -thigh_len, 0.0), joint_mat)
 
 		var shin := Node3D.new()
@@ -3653,154 +3892,13 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		shin.position = Vector3(0.0, -thigh_len, 0.0)
 		leg_pivot.add_child(shin)
 		_add_rig_part(shin, side_name + "ShinMesh", Vector3(0.124 * width_mul, shin_len, 0.126 * width_mul), Vector3(0.0, -shin_len * 0.5, 0.0), cloth_mat if (is_guard or is_roofer) else skin_mat)
-		_add_rig_sphere(shin, side_name + "Calf", 0.068 * width_mul, Vector3(0.0, -shin_len * 0.42, 0.032), cloth_mat if (is_guard or is_roofer) else skin_mat)
-		_add_rig_part(shin, side_name + "Ankle", Vector3(0.106 * width_mul, 0.065, 0.112), Vector3(0.0, -shin_len + 0.025, 0.0), joint_mat)
 
 		var foot := Node3D.new()
 		foot.name = side_name + "Foot"
 		foot.position = Vector3(0.0, -shin_len, 0.0)
 		shin.add_child(foot)
-		_add_rig_part(foot, side_name + "FootSole", Vector3(0.138 * width_mul, 0.026, 0.275), Vector3(0.0, -0.072, -0.058), metal_mat if is_guard else joint_mat)
 		_add_rig_part(foot, side_name + "FootMesh", Vector3(0.132 * width_mul, 0.058, 0.265), Vector3(0.0, -0.036, -0.055), joint_mat)
-		_add_rig_part(foot, side_name + "Instep", Vector3(0.118 * width_mul, 0.042, 0.125), Vector3(0.0, -0.012, -0.075), accent_mat if style == "roofer" else joint_mat)
 
-	_add_role_gear(root, style, skin)
-	return root
-
-
-func _add_role_gear(root: Node3D, style: String, skin: Dictionary) -> void:
-	var pelvis := root.get_node_or_null("Pelvis") as Node3D
-	var chest := root.get_node_or_null("Pelvis/Torso/Chest") as Node3D
-	var head_node := root.get_node_or_null("Pelvis/Torso/Chest/Neck/Head") as Node3D
-	var r_hand := root.get_node_or_null("Pelvis/Torso/Chest/RightArm/RightForearm/RightHand") as Node3D
-	var l_hand := root.get_node_or_null("Pelvis/Torso/Chest/LeftArm/LeftForearm/LeftHand") as Node3D
-	if pelvis == null or chest == null or head_node == null or r_hand == null or l_hand == null:
-		return
-
-	var accent: Color = skin.get("accent_color", Color(0.92, 0.48, 0.12))
-	var body: Color = skin.get("body_color", Color(0.16, 0.22, 0.28))
-	var eye_col: Color = skin.get("eye_color", Color(1.0, 0.72, 0.24))
-	var metal_mat := _mat_hd(Color(0.68, 0.72, 0.78), "metal_plate", 0.25, 0.88)
-	var dark_mat := _mat_hd(body.darkened(0.35), "cloth", 0.85, 0.1)
-	var accent_mat := _mat_hd(accent, "cloth", 0.5, 0.3)
-
-	if style == "guard":
-		var lens_node := r_hand.get_node_or_null("GuardTorchLens") as MeshInstance3D
-		if lens_node != null and lens_node.material_override is StandardMaterial3D:
-			root.set_meta("lens_mat", lens_node.material_override)
-		var siren_mat := _material(Color(1.0, 0.12, 0.10), true)
-		siren_mat.emission_energy_multiplier = 0.4
-		_add_rig_sphere(chest, "ShoulderSiren", 0.042, Vector3(-0.32, 0.40, 0.0), siren_mat)
-		root.set_meta("alarm_mat", siren_mat)
-		_add_rig_part(head_node, "ChinStrap", Vector3(0.158, 0.012, 0.012), Vector3(0.0, 0.07, -0.11), dark_mat)
-		_add_rig_part(l_hand, "Baton", Vector3(0.03, 0.34, 0.03), Vector3(0.0, -0.10, -0.03), dark_mat)
-		_attach_beam(r_hand, Vector3(0.0, -0.07, -0.215), 9.0, 2.0, Color(1.0, 0.86, 0.5), root, 3.2)
-	elif style == "roofer":
-		_add_rig_part(head_node, "Balaclava", Vector3(0.13, 0.075, 0.03), Vector3(0.0, 0.082, -0.143), dark_mat)
-		_add_rig_part(l_hand, "AxeShaft", Vector3(0.026, 0.46, 0.026), Vector3(0.0, -0.12, -0.05), metal_mat)
-		_add_rig_part(l_hand, "AxeHead", Vector3(0.026, 0.05, 0.17), Vector3(0.0, 0.10, -0.09), metal_mat)
-		var rope := _add_rig_part(chest, "RopeBandolier", Vector3(0.06, 0.52, 0.34), Vector3(0.0, 0.17, 0.0), accent_mat)
-		rope.rotation.z = 0.7
-		_add_rig_part(pelvis, "GrappleHook", Vector3(0.05, 0.22, 0.05), Vector3(0.12, 0.26, 0.24), metal_mat)
-		_attach_beam(head_node, Vector3(0.0, 0.24, -0.17), 8.0, 1.6, Color(0.9, 0.95, 1.0), root, 1.8)
-	elif style == "digger":
-		var glow_amber: Color = Color(1.0, 0.72, 0.24)
-		_add_rig_part(head_node, "Respirator", Vector3(0.14, 0.085, 0.07), Vector3(0.0, 0.085, -0.150), dark_mat)
-		_add_rig_sphere(head_node, "FilterL", 0.035, Vector3(-0.062, 0.075, -0.188), metal_mat)
-		_add_rig_sphere(head_node, "FilterR", 0.035, Vector3(0.062, 0.075, -0.188), metal_mat)
-		var goggle_mat := _material(eye_col, true)
-		_add_rig_part(head_node, "GoggleBar", Vector3(0.17, 0.030, 0.03), Vector3(0.0, 0.158, -0.152), dark_mat)
-		_add_rig_sphere(head_node, "GoggleL", 0.032, Vector3(-0.054, 0.158, -0.158), goggle_mat)
-		_add_rig_sphere(head_node, "GoggleR", 0.032, Vector3(0.054, 0.158, -0.158), goggle_mat)
-		_add_rig_part(pelvis, "TankL", Vector3(0.09, 0.40, 0.09), Vector3(-0.10, 0.30, 0.27), metal_mat)
-		_add_rig_part(pelvis, "TankR", Vector3(0.09, 0.40, 0.09), Vector3(0.10, 0.30, 0.27), metal_mat)
-		var pick := Node3D.new()
-		pick.name = "Pickaxe"
-		pick.position = Vector3(0.20, 0.32, 0.33)
-		pick.rotation.z = -0.5
-		pelvis.add_child(pick)
-		_add_rig_part(pick, "PickShaft", Vector3(0.03, 0.74, 0.03), Vector3.ZERO, dark_mat)
-		_add_rig_part(pick, "PickHead", Vector3(0.30, 0.045, 0.045), Vector3(0.0, 0.37, 0.0), metal_mat)
-		var lan_mat := _material(glow_amber, true)
-		lan_mat.emission_energy_multiplier = 2.6
-		_add_rig_part(l_hand, "LanternHandle", Vector3(0.012, 0.09, 0.012), Vector3(0.0, -0.13, 0.0), metal_mat)
-		_add_rig_part(l_hand, "LanternCap", Vector3(0.10, 0.02, 0.10), Vector3(0.0, -0.165, 0.0), metal_mat)
-		_add_rig_part(l_hand, "LanternBody", Vector3(0.09, 0.12, 0.09), Vector3(0.0, -0.23, 0.0), lan_mat)
-		root.set_meta("lantern_mat", lan_mat)
-		if not is_mobile_device:
-			var lan_light := OmniLight3D.new()
-			lan_light.name = "LanternLight"
-			lan_light.position = Vector3(0.0, -0.23, 0.0)
-			lan_light.light_color = glow_amber
-			lan_light.light_energy = 1.4
-			lan_light.omni_range = 6.0
-			lan_light.shadow_enabled = false
-			l_hand.add_child(lan_light)
-			root.set_meta("lantern_light", lan_light)
-		_attach_beam(head_node, Vector3(0.0, 0.24, -0.17), 9.0, 1.8, glow_amber, root, 2.4)
-
-
-func _attach_beam(parent: Node3D, local_pos: Vector3, length: float, radius: float, col: Color, root: Node3D, energy: float) -> void:
-	if is_mobile_device:
-		return
-	var cone := MeshInstance3D.new()
-	cone.name = "BeamCone"
-	var cm := CylinderMesh.new()
-	cm.top_radius = 0.02
-	cm.bottom_radius = radius
-	cm.height = length
-	cm.radial_segments = 14
-	cm.rings = 1
-	cone.mesh = cm
-	cone.rotation.x = PI * 0.5
-	cone.position = local_pos + Vector3(0.0, 0.0, -length * 0.5)
-	var bm := StandardMaterial3D.new()
-	bm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	bm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	bm.cull_mode = BaseMaterial3D.CULL_DISABLED
-	bm.albedo_color = Color(col.r, col.g, col.b, 0.05)
-	cone.material_override = bm
-	cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(cone)
-
-	var spot := SpotLight3D.new()
-	spot.name = "BeamLight"
-	spot.position = local_pos
-	spot.spot_range = length * 1.6
-	spot.spot_angle = 24.0
-	spot.spot_angle_attenuation = 0.6
-	spot.light_energy = energy
-	spot.light_color = col
-	spot.shadow_enabled = false
-	parent.add_child(spot)
-	root.set_meta("lamp", spot)
-
-
-func _try_external_rig(style: String) -> Node3D:
-	var path: String = str(EXTERNAL_MODELS.get(style, ""))
-	if path.is_empty() or not ResourceLoader.exists(path):
-		return null
-	var scene: PackedScene = load(path) as PackedScene
-	if scene == null:
-		return null
-	var inst: Node = scene.instantiate()
-	var inst3d: Node3D = inst as Node3D
-	if inst3d == null:
-		inst.free()
-		return null
-	var root := Node3D.new()
-	root.name = "VisualRig"
-	inst3d.scale = Vector3.ONE * float(EXTERNAL_MODEL_SCALE.get(style, 1.0))
-	inst3d.rotation.y = float(EXTERNAL_MODEL_YAW.get(style, 0.0))
-	root.add_child(inst3d)
-	root.set_meta("style", style)
-	root.set_meta("external", true)
-	var players: Array[Node] = inst3d.find_children("*", "AnimationPlayer", true, false)
-	if not players.is_empty():
-		root.set_meta("ext_anim", players[0])
-	var mount: Node3D = inst3d.find_child("LampMount", true, false) as Node3D
-	if mount != null:
-		_attach_beam(mount, Vector3.ZERO, 10.0, 2.0, Color(1.0, 0.82, 0.45), root, 3.0)
 	return root
 
 
@@ -3816,12 +3914,10 @@ func _build_headgear(
 		"roofer_rig":
 			var r_helm := _mat_hd(accent_color, "metal_plate", 0.38, 0.55)
 			_add_rig_sphere(head_node, "RooferHelmet", 0.166, Vector3(0.0, 0.228, 0.01), r_helm)
-			_add_rig_part(head_node, "RooferVisor", Vector3(0.24, 0.036, 0.05), Vector3(0.0, 0.198, -0.145), metal_mat)
 			_add_rig_part(head_node, "Headlamp", Vector3(0.065, 0.048, 0.045), Vector3(0.0, 0.240, -0.158), _material(Color(1.0, 0.94, 0.68), true))
 		"guard_helmet":
 			var g_helm := _mat_hd(accent_color, "metal_plate", 0.36, 0.72)
 			_add_rig_sphere(head_node, "GuardDome", 0.168, Vector3(0.0, 0.228, 0.01), g_helm)
-			_add_rig_part(head_node, "GuardBrowShield", Vector3(0.28, 0.045, 0.06), Vector3(0.0, 0.195, -0.145), metal_mat)
 			_add_rig_part(head_node, "Headlamp", Vector3(0.065, 0.048, 0.045), Vector3(0.0, 0.238, -0.158), _material(Color(1.0, 0.92, 0.55), true))
 		"guard_visor":
 			var g_helm := _mat_hd(accent_color, "metal_plate", 0.32, 0.80)
@@ -3830,22 +3926,15 @@ func _build_headgear(
 		"helmet":
 			var helm_mat := _mat_hd(accent_color, "metal_plate", 0.42, 0.45)
 			_add_rig_sphere(head_node, "DiggerHelmet", 0.164, Vector3(0.0, 0.225, 0.01), helm_mat)
-			_add_rig_part(head_node, "HelmetBrim", Vector3(0.29, 0.024, 0.09), Vector3(0.0, 0.20, -0.13), helm_mat)
 			_add_rig_part(head_node, "Headlamp", Vector3(0.06, 0.045, 0.04), Vector3(0.0, 0.235, -0.155), metal_mat)
 		"santa":
 			var cap_mat := _mat_hd(Color(0.82, 0.1, 0.14), "cloth", 0.7, 0.05)
 			var fur_mat := _mat_hd(Color(0.96, 0.96, 0.98), "cloth", 0.9, 0.0)
 			_add_rig_part(head_node, "FurTrim", Vector3(0.30, 0.06, 0.30), Vector3(0.0, 0.26, 0.0), fur_mat)
 			_add_rig_part(head_node, "CapCone", Vector3(0.20, 0.22, 0.20), Vector3(0.0, 0.37, 0.03), cap_mat)
-			_add_rig_sphere(head_node, "Pompon", 0.045, Vector3(0.0, 0.48, 0.08), fur_mat)
 		"ushanka":
 			var fur_mat := _mat_hd(Color(0.68, 0.72, 0.78), "cloth", 0.92, 0.0)
 			_add_rig_part(head_node, "HatTop", Vector3(0.31, 0.14, 0.31), Vector3(0.0, 0.27, 0.0), fur_mat)
-			_add_rig_part(head_node, "EarL", Vector3(0.045, 0.14, 0.11), Vector3(-0.162, 0.16, 0.0), fur_mat)
-			_add_rig_part(head_node, "EarR", Vector3(0.045, 0.14, 0.11), Vector3(0.162, 0.16, 0.0), fur_mat)
-		"hood":
-			var hood_mat := _mat_hd(accent_color, "cloth", 0.88, 0.05)
-			_add_rig_part(head_node, "Hood", Vector3(0.30, 0.24, 0.26), Vector3(0.0, 0.19, 0.04), hood_mat)
 		"visor":
 			_add_rig_part(head_node, "Visor", Vector3(0.24, 0.05, 0.055), Vector3(0.0, 0.16, -0.125), eye_mat)
 		"crown":
