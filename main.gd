@@ -7,16 +7,16 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY, DEVELOPER }
 
 const TILE_SIZE: float = 4.0
 const MAP_SIZE: int = 15
-const ROOF_HEIGHT: float = 4.2
 const SAVE_PATH: String = "user://save.cfg"
-const GAME_VERSION: String = "1.4"
+const GAME_VERSION: String = "1.5"
 const STUDIO_NAME: String = "DARK SIGNAL STUDIO"
 const DEFAULT_PORT: int = 24567
+
 const SLOT_NAMES: Array[String] = ["Шприц", "Аптечка", "EMP", "Батарея", "Флэр"]
 const SLOT_SHORT: Array[String] = ["ШПРИЦ", "АПТЕЧКА", "EMP", "БАТАРЕЯ", "ФЛЭР"]
 const SLOT_DESCS: Array[String] = [
 	"+28 HP и +45 выносливости",
-	"+55 HP и остановка крови",
+	"+55 HP и остановка кровотечения",
 	"Оглушает врагов рядом на 4.5 сек",
 	"Заряжает фонарь до 100%",
 	"Отвлекает врагов шумом в точку броска"
@@ -69,13 +69,13 @@ const RARITY_COLORS: Dictionary = {
 const NEWS_ITEMS: Array[Dictionary] = [
 	{
 		"date": "29.11.2026",
-		"title": "Обновление 1.4: Рабочая карта, ENet-онлайн, кат-сцена с действием и монстр 10x",
-		"body": "Исправлена генерация и проходимость карты, добавлен реальный ENet-онлайн (хост/подключение и RPC), живая 3D-кат-сцена с действием человека, человеческие глаза у руфера и усиленный монстр."
+		"title": "Обновление 1.5: Полная сборка с рабочей картой, ENet-онлайном, кат-сценой и монстром 10X",
+		"body": "Объединены рабочая генерация и связность карты, реальный ENet-онлайн (хост/подключение и RPC), живая 3D-кат-сцена с действием человека, человеческие глаза у руфера, усиленный монстр, инвентарь, магазин и прогрессия."
 	},
 	{
 		"date": "25.11.2026",
-		"title": "Переработка карт «Бункер / Подвал» и «Мёртвый лес»",
-		"body": "В подвале появились перекрытия и отсеки, в лесу — стволы деревьев, брёвна и поляны."
+		"title": "Локации «Бункер / Подвал» и «Мёртвый лес»",
+		"body": "Переходы, коридоры, тайники, укрытия в шкафчиках и динамическое освещение для разных биомов."
 	}
 ]
 
@@ -245,7 +245,6 @@ class MonsterUnit extends CharacterBody3D:
 	const ST_SUSPECT: int = 1
 	const ST_CHASE: int = 2
 	const ST_SEARCH: int = 3
-	const ST_RETREAT: int = 4
 
 	var kind: String = "guard"
 	var archetype: String = "tall"
@@ -803,7 +802,7 @@ func _close_network_peer() -> void:
 
 
 @rpc("any_peer", "unreliable")
-func _rpc_sync_run_state(peer_id: int, pos: Vector3, synced_fuses: int, synced_gen: bool) -> void:
+func _rpc_sync_run_state(peer_id: int, _pos: Vector3, synced_fuses: int, synced_gen: bool) -> void:
 	if peer_id == multiplayer.get_unique_id():
 		return
 	if synced_fuses > fuses:
@@ -1016,7 +1015,6 @@ func _update_cutscene(delta: float) -> void:
 		var lever := cutscene_prop.get_node_or_null("Lever") as Node3D if cutscene_prop != null else null
 
 		if cutscene_won:
-			# Человек подходит к пульту, тянет рычаг вниз и оборачивается к выходу
 			cutscene_actor.position = cutscene_actor.position.lerp(Vector3(0.15, 0.0, -0.55), clampf(delta * 2.2, 0.0, 1.0))
 			cutscene_actor.rotation.y = lerp_angle(cutscene_actor.rotation.y, PI, clampf(delta * 3.0, 0.0, 1.0))
 			_animate_humanoid_rig(cutscene_actor, cutscene_timer * 2.4, 2.2 if cutscene_timer < 1.3 else 0.0, false, false, "idle", delta)
@@ -1028,7 +1026,6 @@ func _update_cutscene(delta: float) -> void:
 				if lever != null:
 					lever.rotation.x = lerp_angle(lever.rotation.x, 0.75, clampf(delta * 6.0, 0.0, 1.0))
 		else:
-			# Человек спотыкается, сгибается и опускается на колени
 			_animate_humanoid_rig(cutscene_actor, cutscene_timer * 1.5, 0.0, false, false, "freeze", delta)
 			if pelvis != null:
 				pelvis.position.y = lerpf(pelvis.position.y, 0.42, clampf(delta * 2.5, 0.0, 1.0))
@@ -1724,7 +1721,6 @@ func _build_level() -> void:
 		goals_to_check.append(fc)
 	_ensure_connectivity(start_cell, goals_to_check)
 
-	# Пересобираем список свободных клеток после пробивки проходов
 	free_cells.clear()
 	for y in range(1, MAP_SIZE - 1):
 		for x in range(1, MAP_SIZE - 1):
@@ -1924,7 +1920,6 @@ func _add_enemy(p_kind: String, p_arch: String, unit_skin: Dictionary, diff_cfg:
 	var rig: Node3D = _build_humanoid_rig(unit_skin, p_kind, p_arch)
 	m.setup(p_arch, p_kind, unit_skin, rig, is_mobile_device, diff_cfg)
 	var cell: Vector2i = _pick_free_cell()
-	# Не ставим врага вплотную к старту игрока
 	if cell.distance_to(Vector2i(1, 1)) < 4:
 		cell = Vector2i(MAP_SIZE - 3, 2)
 	m.global_position = _cell_to_world(cell, 1.15)
@@ -4004,7 +3999,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		_add_rig_part(pelvis, "Belt", Vector3(0.39 * width_mul, 0.072, 0.27 * width_mul), Vector3(0.0, 0.068, 0.0), accent_mat)
 		_add_rig_part(pelvis, "BackPack", Vector3(0.27, 0.31, 0.13), Vector3(0.0, 0.24, 0.18), joint_mat)
 	else:
-		# Сегментированный позвоночник и шипы на спине монстра 10X
 		for sp in range(5):
 			var sy: float = 0.12 + float(sp) * 0.11
 			var spine_b := _add_rig_part(pelvis, "Spine_%d" % sp, Vector3(0.07, 0.08, 0.14), Vector3(0.0, sy, 0.16), tooth_mat)
@@ -4031,7 +4025,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		_add_rig_sphere(chest, "ShoulderSiren", 0.042, Vector3(-0.32, 0.40, 0.0), siren_mat)
 		root.set_meta("alarm_mat", siren_mat)
 	elif is_monster:
-		# Светящееся ядро и грудные рёбра монстра 10X
 		_add_rig_sphere(chest, "MonsterCore", 0.085, Vector3(0.0, 0.16 * scale_h, -0.155), core_mat)
 		for r in range(5):
 			var ry: float = 0.05 + float(r) * 0.065
@@ -4062,7 +4055,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 	head_node.add_child(cranium)
 
 	if not is_monster:
-		# Человеческие глаза с надбровными дугами, веками, склерой, радужкой, зрачком и бликом
 		for side in [-1.0, 1.0]:
 			var s: float = float(side)
 			var eye_x: float = s * 0.055
@@ -4079,7 +4071,6 @@ func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> N
 		_add_rig_part(head_node, "NoseBridge", Vector3(0.024, 0.045, 0.034), Vector3(0.0, 0.125, -0.152), skin_mat)
 		_add_rig_part(head_node, "MouthLine", Vector3(0.068, 0.010, 0.024), Vector3(0.0, 0.078, -0.144), lip_mat)
 	else:
-		# Устрашающие глаза и челюсти монстра 10X
 		for side in [-1.0, 1.0]:
 			var s: float = float(side)
 			var eye_x: float = s * 0.058
@@ -4163,7 +4154,6 @@ func _build_headgear(
 ) -> void:
 	match hat_type:
 		"roofer_rig":
-			# Лёгкая каска руфера на макушке/затылке, не закрывающая лицо и глаза
 			var r_helm := _mat_hd(accent_color, "metal_plate", 0.38, 0.55)
 			var dome := _add_rig_sphere(head_node, "RooferCap", 0.158, Vector3(0.0, 0.235, 0.045), r_helm)
 			dome.scale = Vector3(1.0, 0.68, 0.85)
