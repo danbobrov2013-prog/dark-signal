@@ -83,6 +83,8 @@ jobs:
 
           custom_template/debug=""
           custom_template/release=""
+          application/icon="res://icon.png"
+          application/launcher_icon="res://icon.png"
           gradlew_use_gradle_wrapper=true
           gradle_build/use_gradle_build=false
           package/unique_name="com.example.darksignal"
