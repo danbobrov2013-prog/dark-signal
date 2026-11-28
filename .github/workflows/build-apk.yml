@@ -84,7 +84,8 @@ jobs:
           custom_template/debug=""
           custom_template/release=""
           application/icon="res://icon.png"
-          application/launcher_icon="res://icon.png"
+          application/adaptive_icon_foreground="res://icon.png"
+          application/adaptive_icon_background="res://icon.png"
           gradlew_use_gradle_wrapper=true
           gradle_build/use_gradle_build=false
           package/unique_name="com.example.darksignal"
@@ -94,7 +95,7 @@ jobs:
           package/retain_data_on_uninstall=false
           package/exclude_from_recents=false
           package/show_in_app_launcher=true
-          version/code=2
+          version/code=3
           version/name="3.3.1"
           architectures/arm64-v8a=true
           architectures/armeabi-v7a=false
