@@ -18,9 +18,6 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Godot 4.7.2 & Export Templates
         run: |
           GODOT_VER="4.7.2"
@@ -36,8 +33,12 @@ jobs:
           mv tmp_tpl/templates/* ~/.local/share/godot/templates/${GODOT_VER}.stable/
           rm -rf godot.zip templates.tpz tmp_tpl
 
-      - name: Configure Android SDK path & Debug Keystore
+      - name: Accept SDK licenses & build APK
         run: |
+          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          export ANDROID_SDK_ROOT="$ANDROID_HOME"
+          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
+
           mkdir -p ~/.android
           keytool -genkeypair -v \
             -keystore ~/.android/debug.keystore \
