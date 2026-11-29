@@ -1,5 +1,8 @@
 extends Node3D
-# DARK SIGNAL 1.9 STABLE. Корень сцены — Node3D. Назначь сцену как Main Scene.
+# DARK SIGNAL 2.0. Корень — Node3D, сцена = Main Scene.
+# Бункер 15x15 «настоящий»: трубы, щиты, знаки, противогазы, записки, верстак.
+# Лес 21x21: погода/снегопад, костры, капканы, ягоды, жетоны, верстак.
+# 10 новых механик + новости + новогодние и студийные скины + графика.
 
 enum GameState { MENU, PLAYING, PAUSED, INVENTORY, CUTSCENE, WON, LOST }
 enum Biome { BUNKER, FOREST }
@@ -8,12 +11,12 @@ enum Graphics { LOW, MEDIUM, HIGH }
 enum Rarity { COMMON, RARE, EPIC, LEGENDARY }
 
 const TILE: float = 4.0
-const MAP: int = 15
 const SAVE_PATH: String = "user://save.cfg"
 const PORT: int = 24567
 const FUSE_GOAL: int = 3
-const VERSION: String = "1.9"
-
+const VERSION: String = "2.0"
+const EVAC_TIME: float = 90.0
+const RANKS: Array[String] = ["Рядовой", "Ефрейтор", "Сержант", "Лейтенант", "Капитан", "Ветеран", "Легенда"]
 const SLOT_NAME: Array[String] = ["Шприц", "Аптечка", "EMP", "Батарея", "Флэр"]
 const SLOT_DESC: Array[String] = [
 	"+28 HP, +45 выносливости, снимает яд",
@@ -22,7 +25,6 @@ const SLOT_DESC: Array[String] = [
 	"Заряжает фонарь до 100%",
 	"Приманка; в лесу разжигает костёр"
 ]
-
 const GFX: Dictionary = {
 	Graphics.LOW: {"name": "Низкая", "shadow": false, "glow": false, "fog": false, "lights": 5, "tex": 64, "props": 6, "scale": 0.75},
 	Graphics.MEDIUM: {"name": "Средняя", "shadow": false, "glow": true, "fog": true, "lights": 9, "tex": 96, "props": 14, "scale": 1.0},
@@ -41,6 +43,12 @@ const RARITY_COLOR: Dictionary = {
 	Rarity.COMMON: Color(0.7, 0.74, 0.78), Rarity.RARE: Color(0.25, 0.6, 0.96),
 	Rarity.EPIC: Color(0.7, 0.3, 0.94), Rarity.LEGENDARY: Color(0.98, 0.74, 0.18)
 }
+const NEWS_ITEMS: Array[Dictionary] = [
+	{"date": "29.11.2026", "title": "Обновление 2.0: большой лес, настоящий бункер, новости и новые скины",
+		"body": "Лес расширен до 21x21 со снегопадом и погодой. Бункер получил трубы, щитовые, знаки опасности, противогазы и верстаки. Возвращена вкладка НОВОСТИ. Добавлены новогодние скины и бесплатные студийные. Десять новых механик: ранги, лом и крафт, кольца шума, таймер эвакуации, адреналин, жетоны, глобальная тревога и FPS-метр."},
+	{"date": "25.11.2026", "title": "Кат-сцены и модели",
+		"body": "Кинематографичные кат-сцены победы (16 с) и поражения (12 с), леттербокс, искры и свет из шлюза. Модели собраны из капсул со слоями снаряжения."}
+]
 const SKINS: Array[Dictionary] = [
 	{"id": "roofer", "name": "Руфер-Высотник", "cat": "char", "rar": Rarity.RARE, "price": 0,
 		"desc": "Обвязка, карабины, очки и налобный свет.",
@@ -54,10 +62,22 @@ const SKINS: Array[Dictionary] = [
 		"desc": "Ушанка с мехом и зимняя обвязка.",
 		"skin": Color(0.82, 0.64, 0.52), "body": Color(0.8, 0.85, 0.9),
 		"accent": Color(0.24, 0.36, 0.5), "eye": Color(0.28, 0.64, 0.9), "hat": "ushanka"},
+	{"id": "ny_scout", "name": "Новогодний Скаут", "cat": "char", "rar": Rarity.EPIC, "price": 250,
+		"desc": "Ушанка, мишура и гирлянда на груди. Пахнет мандаринами.",
+		"skin": Color(0.85, 0.68, 0.55), "body": Color(0.72, 0.12, 0.16),
+		"accent": Color(0.98, 0.85, 0.3), "eye": Color(0.3, 0.8, 0.6), "hat": "ushanka"},
+	{"id": "dev_gift", "name": "Подарок Студии", "cat": "char", "rar": Rarity.LEGENDARY, "price": 0,
+		"desc": "Бесплатный комплект от команды DARK SIGNAL. Корона и подсветка.",
+		"skin": Color(0.76, 0.56, 0.43), "body": Color(0.12, 0.12, 0.16),
+		"accent": Color(0.96, 0.16, 0.26), "eye": Color(1.0, 0.22, 0.28), "hat": "crown"},
 	{"id": "guard", "name": "Охранник-Ловчий", "cat": "guard", "rar": Rarity.RARE, "price": 0,
 		"desc": "Шлем со щелью-визором, броня, рация, дубинка.",
 		"skin": Color(0.74, 0.55, 0.42), "body": Color(0.15, 0.2, 0.28),
 		"accent": Color(0.88, 0.66, 0.14), "eye": Color(0.95, 0.24, 0.24), "hat": "guard"},
+	{"id": "ny_guard", "name": "Дед-Охранник", "cat": "guard", "rar": Rarity.EPIC, "price": 220,
+		"desc": "Броня поверх новогоднего свитера, колпак и борода из инея.",
+		"skin": Color(0.88, 0.72, 0.6), "body": Color(0.7, 0.1, 0.14),
+		"accent": Color(0.95, 0.95, 0.98), "eye": Color(0.4, 0.85, 1.0), "hat": "guard"},
 	{"id": "stalker", "name": "Сталкер 10X", "cat": "monster", "rar": Rarity.COMMON, "price": 0,
 		"desc": "Челюсть, шипы, хвост-лезвие, когти и ядро.",
 		"skin": Color(0.18, 0.1, 0.13), "body": Color(0.18, 0.1, 0.13),
@@ -65,7 +85,15 @@ const SKINS: Array[Dictionary] = [
 	{"id": "wendigo", "name": "Ледяной Вендиго", "cat": "monster", "rar": Rarity.LEGENDARY, "price": 400,
 		"desc": "Рога, ледяное ядро и длинные когти.",
 		"skin": Color(0.26, 0.48, 0.66), "body": Color(0.26, 0.48, 0.66),
-		"accent": Color(0.55, 0.92, 1.0), "eye": Color(0.25, 0.9, 1.0), "hat": "horns"}
+		"accent": Color(0.55, 0.92, 1.0), "eye": Color(0.25, 0.9, 1.0), "hat": "horns"},
+	{"id": "ny_yeti", "name": "Йети-Мороз", "cat": "monster", "rar": Rarity.EPIC, "price": 300,
+		"desc": "Белая шерсть, гирлянда на рогах и ледяные клыки.",
+		"skin": Color(0.9, 0.94, 0.98), "body": Color(0.85, 0.9, 0.96),
+		"accent": Color(0.4, 0.8, 1.0), "eye": Color(0.2, 0.9, 1.0), "hat": "horns"},
+	{"id": "dev_mascot", "name": "Талисман Студии", "cat": "monster", "rar": Rarity.LEGENDARY, "price": 0,
+		"desc": "Бесплатный маскот команды: багровое ядро и корона из клыков.",
+		"skin": Color(0.12, 0.06, 0.16), "body": Color(0.12, 0.06, 0.16),
+		"accent": Color(0.86, 0.14, 0.95), "eye": Color(0.98, 0.3, 1.0), "hat": "teeth"}
 ]
 const NOTES: Array[String] = [
 	"«Давление падает. Без маски в газ не ходи.»",
@@ -73,7 +101,9 @@ const NOTES: Array[String] = [
 	"«Генератор ест три предохранителя.»",
 	"«Костёр греет, но свет виден далеко.»",
 	"«Синие ягоды можно. Красные — нет.»",
-	"«Он идёт по запаху крови.»"
+	"«Он идёт по запаху крови.»",
+	"«Жетоны погибших всё ещё в секторе. Собери их.»",
+	"«Верстак в щитовой. Лом -> аптечка.»"
 ]
 const ACH: Array[Dictionary] = [
 	{"id": "escape", "title": "Первый выход", "desc": "Эвакуируйтесь.", "reward": 60, "target": 1},
@@ -82,7 +112,9 @@ const ACH: Array[Dictionary] = [
 	{"id": "shop", "title": "Коллекционер", "desc": "Купите 3 скина.", "reward": 120, "target": 3},
 	{"id": "ghost", "title": "Невидимка", "desc": "10 раз спрячьтесь.", "reward": 70, "target": 10},
 	{"id": "eng", "title": "Инженер", "desc": "Перекройте 3 вентиля.", "reward": 90, "target": 3},
-	{"id": "lore", "title": "Архивариус", "desc": "Прочитайте 5 записок.", "reward": 85, "target": 5}
+	{"id": "lore", "title": "Архивариус", "desc": "Прочитайте 5 записок.", "reward": 85, "target": 5},
+	{"id": "tags", "title": "Собиратель жетонов", "desc": "Найдите 5 жетонов.", "reward": 100, "target": 5},
+	{"id": "craft", "title": "Самоделкин", "desc": "Создайте 3 предмета на верстаке.", "reward": 90, "target": 3}
 ]
 
 class Enemy extends CharacterBody3D:
@@ -179,6 +211,7 @@ var state: int = GameState.MENU
 var biome: int = Biome.BUNKER
 var difficulty: int = Difficulty.NORMAL
 var graphics: int = Graphics.MEDIUM
+var MS: int = 15
 var coins: int = 150
 var runs: int = 0
 var wins: int = 0
@@ -188,12 +221,13 @@ var fov: float = 74.0
 var shake_on: bool = true
 var show_compass: bool = true
 var show_hints: bool = true
+var show_fps: bool = false
 var music_on: bool = true
 var sfx_on: bool = true
 var upgrades: Dictionary = {"flash": 1, "battery": 1, "stealth": 1}
 var inv: Array[int] = [2, 2, 1, 2, 2]
 var slot: int = 0
-var owned: Array[String] = ["roofer", "guard", "stalker"]
+var owned: Array[String] = ["roofer", "guard", "stalker", "dev_gift", "dev_mascot"]
 var sel_char: String = "roofer"
 var sel_guard: String = "guard"
 var sel_monster: String = "stalker"
@@ -241,11 +275,23 @@ var masks: Array[Node3D] = []
 var breakers: Array[Dictionary] = []
 var sec_cams: Array[Dictionary] = []
 var terms: Array[Dictionary] = []
+var benches: Array[Dictionary] = []
+var tags: Array[Dictionary] = []
 var dark: bool = false
 var cam_alarm: float = 0.0
 var mask_t: float = 0.0
 var scan_t: float = 0.0
 var valves: int = 0
+var scrap: int = 0
+var tags_found: int = 0
+var alarm_level: float = 0.0
+var evac_on: bool = false
+var evac_t: float = 0.0
+var adre_t: float = 0.0
+var adre_cd: float = 0.0
+var rings: Array[Dictionary] = []
+var weather_t: float = 0.0
+var snow: Array[Node3D] = []
 var warmth: float = 100.0
 var fires: Array[Dictionary] = []
 var traps: Array[Dictionary] = []
@@ -305,6 +351,7 @@ var look_id: int = -1
 var move_origin: Vector2 = Vector2.ZERO
 var vp: Vector2 = Vector2(1280, 720)
 var mobile: bool = false
+var fps_val: float = 60.0
 var hud: CanvasLayer = null
 var hud_root: Control = null
 var blood_rect: ColorRect = null
@@ -391,6 +438,10 @@ func _notification(what: int) -> void:
 		_net_close()
 		_save()
 
+func _rank() -> String:
+	var idx: int = clampi(wins / 2, 0, RANKS.size() - 1)
+	return RANKS[idx]
+
 func _gfx(k: String, d: Variant) -> Variant:
 	var p: Dictionary = GFX.get(graphics, GFX[Graphics.MEDIUM])
 	return p.get(k, d)
@@ -441,6 +492,8 @@ func _cycle_gfx() -> void:
 
 func _process(delta: float) -> void:
 	clock += delta
+	if delta > 0.0:
+		fps_val = lerpf(fps_val, 1.0 / delta, 0.08)
 	var s: Vector2 = get_viewport().get_visible_rect().size
 	if s.x > 10.0 and s != vp:
 		vp = s
@@ -468,6 +521,9 @@ func _process(delta: float) -> void:
 	slow_t = maxf(0.0, slow_t - delta)
 	poison_t = maxf(0.0, poison_t - delta)
 	pin_t = maxf(0.0, pin_t - delta)
+	adre_t = maxf(0.0, adre_t - delta)
+	adre_cd = maxf(0.0, adre_cd - delta)
+	alarm_level = maxf(0.0, alarm_level - delta * 0.6)
 	blood = maxf(0.0, blood - delta * 0.55)
 	fear = maxf(0.0, fear - delta * 0.45)
 	shake = maxf(0.0, shake - delta * 2.4)
@@ -476,6 +532,21 @@ func _process(delta: float) -> void:
 		blood = maxf(blood, 0.24)
 	if poison_t > 0.0:
 		hp = maxf(0.0, hp - delta * 1.4)
+	if hp < 20.0 and adre_cd <= 0.0 and adre_t <= 0.0:
+		adre_t = 4.0
+		adre_cd = 20.0
+		_msg("АДРЕНАЛИН! Второе дыхание 4 с.", 2.0)
+	if adre_t > 0.0:
+		hp = minf(100.0, hp + delta * 1.5)
+	if evac_on:
+		evac_t -= delta
+		if evac_t <= 0.0:
+			evac_on = false
+			_msg("СЕКТОР ЗАТОПЛЕН ГАЗОМ! БЕГИТЕ!", 3.0)
+		elif fmod(evac_t, 15.0) < delta:
+			_msg("Эвакуация через %.0f с!" % evac_t, 1.6)
+	if evac_on and not gen_on:
+		hp = maxf(0.0, hp - delta * 6.0)
 	if hp <= 0.0:
 		_cs_begin(false)
 		return
@@ -483,6 +554,8 @@ func _process(delta: float) -> void:
 	_player_tick(delta)
 	_bunker_tick(delta)
 	_forest_tick(delta)
+	_weather_tick(delta)
+	_rings_tick(delta)
 	_enemy_tick(delta)
 	_flash_tick(delta)
 	_hud_tick()
@@ -572,7 +645,7 @@ func _daily(kind: String, amount: int) -> void:
 			daily_done = true
 			coins += daily_reward
 			_msg("Задание дня выполнено! +%d монет" % daily_reward, 3.0)
-	_header()
+		_header()
 
 func _ach(id: String, amount: int) -> void:
 	var prev: int = int(ach_prog.get(id, 0))
@@ -588,7 +661,7 @@ func _ach(id: String, amount: int) -> void:
 		ach_done[id] = true
 		coins += reward
 		_msg("Достижение! +%d монет" % reward, 3.0)
-	_header()
+		_header()
 
 func _save() -> void:
 	var c := ConfigFile.new()
@@ -604,6 +677,8 @@ func _save() -> void:
 	c.set_value("p", "inv", inv)
 	c.set_value("p", "ach_prog", ach_prog)
 	c.set_value("p", "ach_done", ach_done)
+	c.set_value("p", "scrap", scrap)
+	c.set_value("p", "tags", tags_found)
 	c.set_value("r", "has_run", has_run)
 	c.set_value("r", "biome", saved_biome)
 	c.set_value("r", "diff", saved_diff)
@@ -619,6 +694,7 @@ func _save() -> void:
 	c.set_value("s", "shake", shake_on)
 	c.set_value("s", "compass", show_compass)
 	c.set_value("s", "hints", show_hints)
+	c.set_value("s", "fps", show_fps)
 	c.set_value("s", "music", music_on)
 	c.set_value("s", "sfx", sfx_on)
 	c.set_value("s", "ip", online_ip)
@@ -638,7 +714,7 @@ func _load() -> void:
 		owned.clear()
 		for it in o:
 			owned.append(str(it))
-	for need in ["roofer", "guard", "stalker"]:
+	for need in ["roofer", "guard", "stalker", "dev_gift", "dev_mascot"]:
 		if not owned.has(need):
 			owned.append(need)
 	sel_char = str(c.get_value("p", "sel_char", "roofer"))
@@ -654,6 +730,8 @@ func _load() -> void:
 		for k in ap.keys():
 			ach_prog[str(k)] = int(ap[k])
 	ach_done = c.get_value("p", "ach_done", ach_done)
+	scrap = int(c.get_value("p", "scrap", 0))
+	tags_found = int(c.get_value("p", "tags", 0))
 	has_run = bool(c.get_value("r", "has_run", false))
 	saved_biome = int(c.get_value("r", "biome", 0))
 	saved_diff = int(c.get_value("r", "diff", 1))
@@ -672,6 +750,7 @@ func _load() -> void:
 	shake_on = bool(c.get_value("s", "shake", true))
 	show_compass = bool(c.get_value("s", "compass", true))
 	show_hints = bool(c.get_value("s", "hints", true))
+	show_fps = bool(c.get_value("s", "fps", false))
 	music_on = bool(c.get_value("s", "music", true))
 	sfx_on = bool(c.get_value("s", "sfx", true))
 	online_ip = str(c.get_value("s", "ip", "127.0.0.1"))
@@ -763,11 +842,17 @@ func _start() -> void:
 	slow_t = 0.0
 	poison_t = 0.0
 	pin_t = 0.0
+	adre_t = 0.0
+	adre_cd = 0.0
+	alarm_level = 0.0
+	evac_on = false
+	evac_t = 0.0
 	dark = false
 	valves = 0
 	notes_read = 0
 	scent_t = 0.0
 	scent.clear()
+	rings.clear()
 	flash_on = true
 	sprint = false
 	crouch = false
@@ -783,7 +868,7 @@ func _start() -> void:
 	if biome == Biome.BUNKER:
 		_msg("БУНКЕР: охранник ловит сразу. Соберите %d предохранителя." % FUSE_GOAL, 4.0)
 	else:
-		_msg("ЛЕС: держитесь костров, берегитесь капканов.", 4.0)
+		_msg("ЛЕС 21x21: холод, снегопад, костры и монстр по запаху.", 4.0)
 	_hud_tick()
 
 func _pause() -> void:
@@ -841,10 +926,14 @@ func _to_menu() -> void:
 	breakers.clear()
 	sec_cams.clear()
 	terms.clear()
+	benches.clear()
+	tags.clear()
 	fires.clear()
 	traps.clear()
 	berries.clear()
 	notes.clear()
+	snow.clear()
+	rings.clear()
 	scent.clear()
 	cache_node = null
 	if cs_world != null and is_instance_valid(cs_world):
@@ -865,7 +954,7 @@ func _finish(won: bool) -> void:
 	_hud_visible(false)
 	var d: Dictionary = DIFF.get(difficulty, DIFF[Difficulty.NORMAL])
 	var mul: float = float(d.get("reward", 1.0))
-	var bonus: float = float(notes_read * 12 + valves * 10)
+	var bonus: float = float(notes_read * 12 + valves * 10 + tags_found * 8)
 	var earned: int = 0
 	if won:
 		earned = int(round((120.0 + fuses * 35.0 + bonus) * mul))
@@ -896,7 +985,7 @@ func _finish(won: bool) -> void:
 				t.text = "СИГНАЛ ПОТЕРЯН"
 				t.add_theme_color_override("font_color", Color(0.95, 0.25, 0.3))
 		if i != null:
-			i.text = "Время %.1f с | Предохранители %d/%d | Записки %d | Вентили %d\nНаграда +%d монет (всего %d)" % [run_t, fuses, FUSE_GOAL, notes_read, valves, earned, coins]
+			i.text = "Звание: %s | Время %.1f с | Предохр. %d/%d\nЗаписки %d | Жетоны %d | Награда +%d (всего %d)" % [_rank(), run_t, fuses, FUSE_GOAL, notes_read, tags_found, earned, coins]
 func _box(parent: Node3D, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	var m := BoxMesh.new()
@@ -963,11 +1052,11 @@ func _glow(parent: Node3D, col: Color, energy: float, rad: float, pos: Vector3) 
 	return l
 
 func _carve(c: Vector2i, wide: bool) -> void:
-	if c.x > 0 and c.y > 0 and c.x < MAP - 1 and c.y < MAP - 1:
+	if c.x > 0 and c.y > 0 and c.x < MS - 1 and c.y < MS - 1:
 		grid[c.y][c.x] = 0
 	if wide:
 		var n := Vector2i(c.x, c.y + 1)
-		if n.x > 0 and n.y > 0 and n.x < MAP - 1 and n.y < MAP - 1:
+		if n.x > 0 and n.y > 0 and n.x < MS - 1 and n.y < MS - 1:
 			grid[n.y][n.x] = 0
 
 func _carve_rect(r: Rect2i) -> void:
@@ -997,10 +1086,10 @@ func _corridor(a: Vector2i, b: Vector2i, wide: bool) -> void:
 func _gen_grid() -> void:
 	grid.clear()
 	rooms.clear()
-	for y in range(MAP):
+	for y in range(MS):
 		var row := PackedInt32Array()
-		row.resize(MAP)
-		for x in range(MAP):
+		row.resize(MS)
+		for x in range(MS):
 			row[x] = 1
 		grid.append(row)
 	if biome == Biome.BUNKER:
@@ -1018,33 +1107,33 @@ func _gen_grid() -> void:
 		_corridor(_center(rs[3]), _center(rs[6]), false)
 		_corridor(_center(rs[2]), _center(rs[5]), false)
 	else:
-		for y in range(1, MAP - 1):
-			for x in range(1, MAP - 1):
-				if (x <= 3 and y <= 3) or (x >= MAP - 4 and y >= MAP - 4):
+		for y in range(1, MS - 1):
+			for x in range(1, MS - 1):
+				if (x <= 4 and y <= 4) or (x >= MS - 5 and y >= MS - 5):
 					grid[y][x] = 0
 				elif x % 4 == 2 and y % 4 == 2:
-					if rng.randf() < 0.72:
+					if rng.randf() < 0.7:
 						grid[y][x] = 1
 					else:
 						grid[y][x] = 0
 				else:
-					if rng.randf() < 0.09:
+					if rng.randf() < 0.08:
 						grid[y][x] = 1
 					else:
 						grid[y][x] = 0
-		var cs: Array[Vector2i] = [Vector2i(4, 8), Vector2i(8, 5), Vector2i(9, 10), Vector2i(6, 12)]
+		var cs: Array[Vector2i] = [Vector2i(5, 10), Vector2i(10, 6), Vector2i(13, 13), Vector2i(8, 16), Vector2i(16, 9)]
 		for c in cs:
 			var r2 := Rect2i(c.x - 1, c.y - 1, 3, 3)
 			_carve_rect(r2)
 			rooms.append(r2)
 
 func _connect(start: Vector2i, goals: Array[Vector2i]) -> void:
-	astar.region = Rect2i(0, 0, MAP, MAP)
+	astar.region = Rect2i(0, 0, MS, MS)
 	astar.cell_size = Vector2(TILE, TILE)
 	astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_NEVER
 	astar.update()
-	for y in range(MAP):
-		for x in range(MAP):
+	for y in range(MS):
+		for x in range(MS):
 			astar.set_point_solid(Vector2i(x, y), grid[y][x] == 1)
 	for g in goals:
 		var p: PackedVector2Array = astar.get_point_path(start, g)
@@ -1069,14 +1158,14 @@ func _c2w(c: Vector2i, y: float) -> Vector3:
 	return Vector3((float(c.x) + 0.5) * TILE, y, (float(c.y) + 0.5) * TILE)
 
 func _w2c(p: Vector3) -> Vector2i:
-	var cx: int = clampi(int(floor(p.x / TILE)), 0, MAP - 1)
-	var cy: int = clampi(int(floor(p.z / TILE)), 0, MAP - 1)
+	var cx: int = clampi(int(floor(p.x / TILE)), 0, MS - 1)
+	var cy: int = clampi(int(floor(p.z / TILE)), 0, MS - 1)
 	return Vector2i(cx, cy)
 
 func _pick_free() -> Vector2i:
 	if free_cells.is_empty():
-		for y in range(1, MAP - 1):
-			for x in range(1, MAP - 1):
+		for y in range(1, MS - 1):
+			for x in range(1, MS - 1):
 				if grid[y][x] == 0:
 					return Vector2i(x, y)
 		return Vector2i(1, 1)
@@ -1097,10 +1186,10 @@ func _spawn_cell() -> Vector2i:
 		var c: Vector2i = _pick_free()
 		if c.distance_to(Vector2i(1, 1)) >= 6.0:
 			return c
-	var best := Vector2i(MAP - 2, MAP - 2)
+	var best := Vector2i(MS - 2, MS - 2)
 	var bd: float = -1.0
-	for y in range(1, MAP - 1):
-		for x in range(1, MAP - 1):
+	for y in range(1, MS - 1):
+		for x in range(1, MS - 1):
 			if grid[y][x] == 0:
 				var d: float = Vector2(float(x), float(y)).distance_to(Vector2(1.0, 1.0))
 				if d > bd:
@@ -1109,6 +1198,7 @@ func _spawn_cell() -> Vector2i:
 	return best
 
 func _build_level() -> void:
+	MS = 15 if biome == Biome.BUNKER else 21
 	if level_root != null and is_instance_valid(level_root):
 		level_root.queue_free()
 	level_root = null
@@ -1123,10 +1213,14 @@ func _build_level() -> void:
 	breakers.clear()
 	sec_cams.clear()
 	terms.clear()
+	benches.clear()
+	tags.clear()
 	fires.clear()
 	traps.clear()
 	berries.clear()
 	notes.clear()
+	snow.clear()
+	rings.clear()
 	scent.clear()
 	cache_node = null
 	level_root = Node3D.new()
@@ -1164,8 +1258,8 @@ func _build_level() -> void:
 	_gen_grid()
 	var start := Vector2i(1, 1)
 	grid[start.y][start.x] = 0
-	for y in range(MAP):
-		for x in range(MAP):
+	for y in range(MS):
+		for x in range(MS):
 			if grid[y][x] == 0 and Vector2i(x, y) != start:
 				free_cells.append(Vector2i(x, y))
 	var fcells: Array[Vector2i] = []
@@ -1175,7 +1269,7 @@ func _build_level() -> void:
 		fcells.append(fc)
 	var gcell: Vector2i = _pick_free()
 	grid[gcell.y][gcell.x] = 0
-	var ecell := Vector2i(MAP - 2, MAP - 2)
+	var ecell := Vector2i(MS - 2, MS - 2)
 	grid[ecell.y][ecell.x] = 0
 	var ccell: Vector2i = _pick_free()
 	grid[ccell.y][ccell.x] = 0
@@ -1188,8 +1282,8 @@ func _build_level() -> void:
 	var reserved: Array[Vector2i] = [start, ecell, gcell, ccell]
 	for fc in fcells:
 		reserved.append(fc)
-	for y in range(1, MAP - 1):
-		for x in range(1, MAP - 1):
+	for y in range(1, MS - 1):
+		for x in range(1, MS - 1):
 			var c := Vector2i(x, y)
 			if grid[y][x] == 0:
 				nav_cells.append(c)
@@ -1200,10 +1294,9 @@ func _build_level() -> void:
 	if biome == Biome.FOREST:
 		floor_col = Color(0.15, 0.24, 0.16)
 		floor_pat = "cloth"
-	var fmat := _tex_mat(floor_col, floor_pat, 0.6, 0.35)
-	var fsize := Vector3(MAP * TILE, 0.5, MAP * TILE)
-	var fpos := Vector3(MAP * TILE * 0.5, -0.25, MAP * TILE * 0.5)
-	_box(level_root, fsize, fpos, fmat)
+	var fsize := Vector3(MS * TILE, 0.5, MS * TILE)
+	var fpos := Vector3(MS * TILE * 0.5, -0.25, MS * TILE * 0.5)
+	_box(level_root, fsize, fpos, _tex_mat(floor_col, floor_pat, 0.6, 0.35))
 	var fb := StaticBody3D.new()
 	var fcol := CollisionShape3D.new()
 	var fshape := BoxShape3D.new()
@@ -1216,14 +1309,16 @@ func _build_level() -> void:
 	if biome == Biome.BUNKER:
 		_bunker_shell()
 		_spawn_bunker()
-		_spawn_notes(2)
+		_spawn_notes(4)
+		_spawn_tags(3, 4)
+		_spawn_bench(1)
 	else:
 		_forest_shell()
 		_spawn_forest()
 		_spawn_notes(4)
-	var locker_n: int = 6
-	if biome == Biome.FOREST:
-		locker_n = 3
+		_spawn_tags(3, 4)
+		_spawn_bench(1)
+	var locker_n: int = 6 if biome == Biome.BUNKER else 4
 	for i in range(locker_n):
 		var lc: Vector2i = _pick_free()
 		var lp := _c2w(lc, 0.0)
@@ -1254,6 +1349,9 @@ func _build_level() -> void:
 	exit_pos = _c2w(ecell, 0.0)
 	_box(level_root, Vector3(2.2, 2.8, 0.7), Vector3(exit_pos.x, 1.4, exit_pos.z), _mat(Color(0.22, 0.95, 0.48), true))
 	_glow(level_root, Color(0.22, 0.95, 0.48), 2.8, 11.0, Vector3(exit_pos.x, 2.5, exit_pos.z))
+	var sign_m := _mat(Color(0.22, 0.95, 0.48), true)
+	var exit_sign := _box(level_root, Vector3(1.4, 0.35, 0.1), Vector3(exit_pos.x, 3.0, exit_pos.z - 0.6), sign_m)
+	exit_sign.rotation.x = 0.0
 	_setup_player(start)
 	_spawn_enemies()
 	_apply_gfx()
@@ -1268,8 +1366,8 @@ func _walls() -> void:
 		h = 4.2
 	var wmat := _tex_mat(wcol, wpat, 0.6, 0.3, Color(0.95, 0.66, 0.22))
 	var trim := _mat(Color(0.98, 0.68, 0.18), true)
-	for y in range(MAP):
-		for x in range(MAP):
+	for y in range(MS):
+		for x in range(MS):
 			if grid[y][x] != 1:
 				continue
 			var p := _c2w(Vector2i(x, y), 0.0)
@@ -1292,14 +1390,14 @@ func _walls() -> void:
 				var offs: Array[Vector2i] = [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1)]
 				for o in offs:
 					var n := Vector2i(x, y) + o
-					if n.x >= 0 and n.y >= 0 and n.x < MAP and n.y < MAP:
+					if n.x >= 0 and n.y >= 0 and n.x < MS and n.y < MS:
 						if grid[n.y][n.x] == 0:
 							near_floor = true
 				if near_floor:
 					_box(level_root, Vector3(TILE * 0.98, 0.07, TILE * 0.98), Vector3(p.x, 2.35, p.z), trim)
 
 func _bunker_shell() -> void:
-	_box(level_root, Vector3(MAP * TILE, 0.3, MAP * TILE), Vector3(MAP * TILE * 0.5, 3.55, MAP * TILE * 0.5), _tex_mat(Color(0.16, 0.19, 0.25), "metal", 0.7, 0.35))
+	_box(level_root, Vector3(MS * TILE, 0.3, MS * TILE), Vector3(MS * TILE * 0.5, 3.55, MS * TILE * 0.5), _tex_mat(Color(0.16, 0.19, 0.25), "metal", 0.7, 0.35))
 	var panel := _mat(Color(0.85, 0.94, 1.0), true)
 	var budget: int = int(_gfx("lights", 9))
 	var used: int = 0
@@ -1309,24 +1407,44 @@ func _bunker_shell() -> void:
 		if used < budget:
 			lights.append(_glow(level_root, Color(0.86, 0.93, 1.0), 2.3, 12.5, Vector3(wp.x, 2.95, wp.z)))
 			used += 1
+		var colm := _box(level_root, Vector3(0.4, 3.4, 0.4), Vector3(wp.x, 1.7, wp.z + 1.2), _tex_mat(Color(0.28, 0.32, 0.4), "metal", 0.5, 0.5))
+		colm.visible = r.size.x >= 3
+		var grate := _box(level_root, Vector3(0.8, 0.06, 0.5), Vector3(wp.x - 1.2, 3.45, wp.z), _tex_mat(Color(0.2, 0.22, 0.26), "metal", 0.6, 0.7))
+		grate.rotation.x = 0.0
 	var props: int = int(_gfx("props", 14))
 	var pipe := _tex_mat(Color(0.42, 0.38, 0.30), "metal", 0.5, 0.65)
+	var pipe2 := _tex_mat(Color(0.3, 0.34, 0.4), "metal", 0.5, 0.65)
 	for i in range(props):
 		var pc := _pick_nav()
 		var pw := _c2w(pc, 3.15)
-		if i % 2 == 0:
+		if i % 3 == 0:
 			_box(level_root, Vector3(TILE, 0.16, 0.16), pw, pipe)
+		elif i % 3 == 1:
+			_box(level_root, Vector3(0.16, 0.16, TILE), pw, pipe2)
 		else:
-			_box(level_root, Vector3(0.16, 0.16, TILE), pw, pipe)
+			_box(level_root, Vector3(TILE, 0.1, 0.3), Vector3(pw.x, 3.3, pw.z), pipe)
 	var crate := _tex_mat(Color(0.36, 0.32, 0.24), "cloth", 0.8, 0.1)
+	var rack := _tex_mat(Color(0.2, 0.24, 0.3), "metal", 0.4, 0.7)
 	for i in range(maxi(4, props / 2)):
 		var cc := _pick_nav()
-		var cw := _c2w(cc, 0.45)
-		var b := _box(level_root, Vector3(0.9, 0.9, 0.9), cw, crate)
-		b.rotation.y = rng.randf_range(0.0, TAU)
+		var cw := _c2w(cc, 0.0)
+		if i % 3 == 0:
+			var rk := _box(level_root, Vector3(0.9, 2.0, 0.6), Vector3(cw.x, 1.0, cw.z), rack)
+			rk.rotation.y = rng.randf_range(0.0, TAU)
+			for k in range(3):
+				_box(level_root, Vector3(0.1, 0.06, 0.5), Vector3(cw.x - 0.46, 0.5 + float(k) * 0.5, cw.z), _mat(Color(0.3, 0.9, 0.5), true))
+		else:
+			var b := _box(level_root, Vector3(0.9, 0.9, 0.9), Vector3(cw.x, 0.45, cw.z), crate)
+			b.rotation.y = rng.randf_range(0.0, TAU)
 	var strip := _mat(Color(0.3, 0.85, 1.0), true)
 	for k in range(1, 5):
 		_box(level_root, Vector3(0.3, 0.06, 1.4), _c2w(Vector2i(1, 1 + k), 0.03), strip)
+	var arrow := _mat(Color(0.95, 0.8, 0.2), true)
+	for r in rooms:
+		var ac := _center(r)
+		var aw := _c2w(ac, 0.02)
+		var ch := _box(level_root, Vector3(0.5, 0.04, 0.9), aw, arrow)
+		ch.rotation.y = rng.randf_range(0.0, TAU)
 
 func _forest_shell() -> void:
 	var props: int = int(_gfx("props", 14))
@@ -1349,7 +1467,18 @@ func _forest_shell() -> void:
 		var lw := _c2w(lc, 0.35)
 		var lg := _caps(level_root, 0.32, 3.2, lw, logm)
 		lg.rotation = Vector3(0.0, rng.randf_range(0.0, TAU), PI * 0.5)
-	lights.append(_glow(level_root, Color(0.55, 0.72, 0.95), 1.5, 34.0, _c2w(Vector2i(7, 7), 6.0)))
+	lights.append(_glow(level_root, Color(0.55, 0.72, 0.95), 1.5, 40.0, _c2w(Vector2i(MS / 2, MS / 2), 7.0)))
+	if bool(_gfx("fog", true)):
+		var snow_m := _mat(Color(0.95, 0.97, 1.0), true)
+		snow_m.emission_energy_multiplier = 0.4
+		var count: int = 60 if graphics == Graphics.HIGH else 30
+		for i in range(count):
+			var sc := _pick_nav()
+			var sw := _c2w(sc, rng.randf_range(1.0, 6.0))
+			var fl := _orb(level_root, 0.035, sw, snow_m)
+			fl.set_meta("vx", rng.randf_range(-0.3, 0.3))
+			fl.set_meta("vz", rng.randf_range(-0.3, 0.3))
+			snow.append(fl)
 
 func _spawn_bunker() -> void:
 	for i in range(3):
@@ -1371,17 +1500,23 @@ func _spawn_bunker() -> void:
 		var gl := _glow(root, Color(0.45, 0.95, 0.45), 1.7, 6.0, Vector3(0.0, 1.2, 0.0))
 		var wheel := _torus(root, 0.12, 0.19, Vector3(0.42, 1.05, 0.0), _mat(Color(0.95, 0.35, 0.25), true))
 		wheel.rotation.x = PI * 0.5
+		var hz := _box(root, Vector3(0.7, 0.5, 0.06), Vector3(0.0, 1.6, -0.5), _tex_mat(Color(0.9, 0.8, 0.1), "vest", 0.6, 0.2, Color(0.1, 0.1, 0.1)))
+		hz.rotation.x = 0.0
 		vents.append({"pos": p, "on": true, "cloud": cloud, "light": gl})
-	for i in range(2):
+	for i in range(3):
 		var mc := _pick_free()
-		var mp := _c2w(mc, 0.7)
+		var mp := _c2w(mc, 0.0)
+		var stand := Node3D.new()
+		stand.position = mp
+		level_root.add_child(stand)
+		_box(stand, Vector3(0.5, 1.4, 0.3), Vector3(0.0, 0.7, 0.0), _tex_mat(Color(0.3, 0.34, 0.4), "metal", 0.4, 0.7))
 		var mask := Node3D.new()
-		mask.position = mp
-		level_root.add_child(mask)
-		_box(mask, Vector3(0.42, 0.34, 0.3), Vector3.ZERO, _mat(Color(0.3, 0.85, 0.95), true))
-		var f := _cyl(mask, 0.09, 0.09, 0.16, Vector3(0.0, -0.05, -0.2), _tex_mat(Color(0.25, 0.28, 0.32), "metal", 0.5, 0.5))
+		mask.position = Vector3(0.0, 1.25, -0.22)
+		stand.add_child(mask)
+		_box(mask, Vector3(0.3, 0.28, 0.22), Vector3.ZERO, _mat(Color(0.3, 0.85, 0.95), true))
+		var f := _cyl(mask, 0.07, 0.07, 0.12, Vector3(0.0, -0.04, -0.14), _tex_mat(Color(0.25, 0.28, 0.32), "metal", 0.5, 0.5))
 		f.rotation.x = PI * 0.5
-		_glow(mask, Color(0.3, 0.85, 0.95), 1.5, 5.0, Vector3.ZERO)
+		_glow(mask, Color(0.3, 0.85, 0.95), 1.2, 4.0, Vector3.ZERO)
 		masks.append(mask)
 	for i in range(2):
 		var bc := _pick_free()
@@ -1435,7 +1570,7 @@ func _spawn_forest() -> void:
 		var fl := _glow(fire, Color(1.0, 0.62, 0.25), 3.4, 11.0, Vector3(0.0, 0.9, 0.0))
 		fl.visible = false
 		fires.append({"pos": p, "lit": false, "fuel": 0.0, "flame": flame, "light": fl})
-	for i in range(5):
+	for i in range(6):
 		var tc := _pick_free()
 		var tp := _c2w(tc, 0.0)
 		var trap := Node3D.new()
@@ -1446,7 +1581,7 @@ func _spawn_forest() -> void:
 		var jl := _box(trap, Vector3(0.08, 0.3, 0.55), Vector3(-0.24, 0.18, 0.0), jm)
 		var jr := _box(trap, Vector3(0.08, 0.3, 0.55), Vector3(0.24, 0.18, 0.0), jm)
 		traps.append({"pos": tp, "armed": true, "jl": jl, "jr": jr})
-	for i in range(6):
+	for i in range(7):
 		var bc := _pick_free()
 		var bp := _c2w(bc, 0.0)
 		var bush := Node3D.new()
@@ -1475,6 +1610,42 @@ func _spawn_notes(count: int) -> void:
 		paper.rotation = Vector3(deg_to_rad(-12.0), rng.randf_range(0.0, TAU), 0.0)
 		_glow(note, Color(0.95, 0.92, 0.72), 0.9, 3.4, Vector3(0.0, 0.6, 0.0))
 		notes.append({"node": note, "pos": np, "read": false, "text": NOTES[rng.randi_range(0, NOTES.size() - 1)]})
+
+func _spawn_tags(n_tags: int, n_scrap: int) -> void:
+	for i in range(n_tags):
+		var c := _pick_free()
+		var p := _c2w(c, 0.0)
+		var n := Node3D.new()
+		n.position = p
+		level_root.add_child(n)
+		var t := _cyl(n, 0.09, 0.09, 0.02, Vector3(0.0, 0.3, 0.0), _mat(Color(0.9, 0.85, 0.5), true))
+		t.rotation.x = PI * 0.5
+		_glow(n, Color(0.9, 0.85, 0.5), 0.8, 3.0, Vector3(0.0, 0.4, 0.0))
+		tags.append({"node": n, "pos": p, "kind": "tag"})
+	for i in range(n_scrap):
+		var c := _pick_free()
+		var p := _c2w(c, 0.0)
+		var n := Node3D.new()
+		n.position = p
+		level_root.add_child(n)
+		_box(n, Vector3(0.4, 0.12, 0.3), Vector3(0.0, 0.2, 0.0), _tex_mat(Color(0.45, 0.42, 0.4), "metal", 0.5, 0.8))
+		_box(n, Vector3(0.12, 0.3, 0.12), Vector3(0.15, 0.35, 0.0), _tex_mat(Color(0.4, 0.38, 0.36), "metal", 0.5, 0.8))
+		tags.append({"node": n, "pos": p, "kind": "scrap"})
+
+func _spawn_bench(count: int) -> void:
+	for i in range(count):
+		var c := _pick_free()
+		var p := _c2w(c, 0.0)
+		var b := Node3D.new()
+		b.position = p
+		level_root.add_child(b)
+		_box(b, Vector3(1.4, 0.12, 0.8), Vector3(0.0, 0.95, 0.0), _tex_mat(Color(0.4, 0.34, 0.26), "cloth", 0.8, 0.1))
+		for s in [-1.0, 1.0]:
+			_box(b, Vector3(0.12, 0.95, 0.7), Vector3(s * 0.6, 0.47, 0.0), _tex_mat(Color(0.3, 0.3, 0.32), "metal", 0.5, 0.6))
+		_box(b, Vector3(0.3, 0.25, 0.25), Vector3(0.3, 1.13, 0.0), _tex_mat(Color(0.5, 0.45, 0.4), "metal", 0.4, 0.7))
+		var vm := _mat(Color(0.4, 0.9, 1.0), true)
+		_box(b, Vector3(0.5, 0.3, 0.04), Vector3(-0.3, 1.3, -0.2), vm)
+		benches.append({"pos": p, "mat": vm})
 
 func _setup_player(start: Vector2i) -> void:
 	player = CharacterBody3D.new()
@@ -1574,6 +1745,8 @@ func _player_tick(delta: float) -> void:
 	elif want:
 		speed = 8.0
 		sprinting = true
+	if adre_t > 0.0:
+		speed *= 1.25
 	if slow_t > 0.0:
 		speed *= 0.55
 	if biome == Biome.FOREST and warmth < 25.0:
@@ -1630,6 +1803,9 @@ func _player_tick(delta: float) -> void:
 			_step_sound()
 			if noise > 35.0:
 				_alert(player.global_position, 10.0 + noise * 0.06)
+			if noise > 60.0:
+				alarm_level = minf(100.0, alarm_level + 4.0)
+				_ring_spawn(player.global_position, Color(1.0, 0.7, 0.3), 6.0)
 	if cam != null:
 		var tf: float = fov
 		if sprinting:
@@ -1670,7 +1846,7 @@ func _bunker_tick(delta: float) -> void:
 		noise = maxf(noise, 48.0)
 		gas_rect.color.a = lerpf(gas_rect.color.a, 0.3, clampf(delta * 4.0, 0.0, 1.0))
 		if rng.randf() < delta * 0.7:
-			_msg("УТЕЧКА ГАЗА! Маска или вентиль [G].", 1.6)
+			_msg("УТЕЧКА ГАЗА! Противогаз или вентиль [G].", 1.6)
 			_alert(player.global_position, 12.0)
 	else:
 		gas_rect.color.a = lerpf(gas_rect.color.a, 0.0, clampf(delta * 3.0, 0.0, 1.0))
@@ -1699,8 +1875,10 @@ func _bunker_tick(delta: float) -> void:
 			lm.emission = lm.albedo_color
 		if seen and cam_alarm <= 0.0:
 			cam_alarm = 7.0
+			alarm_level = minf(100.0, alarm_level + 25.0)
 			scare_t = 0.4
-			_msg("КАМЕРА ЗАФИКСИРОВАЛА ВАС! Охрана поднята.", 2.6)
+			_msg("КАМЕРА ЗАФИКСИРОВАЛА ВАС! Тревога растёт.", 2.6)
+			_ring_spawn(player.global_position, Color(1.0, 0.3, 0.3), 10.0)
 			for e in enemies:
 				if is_instance_valid(e) and e.hunter:
 					e.target = player.global_position
@@ -1716,6 +1894,7 @@ func _forest_tick(delta: float) -> void:
 		cold_rect.color.a = lerpf(cold_rect.color.a, 0.0, clampf(delta * 3.0, 0.0, 1.0))
 		warmth = 100.0
 		return
+	var inten: float = 0.5 + 0.5 * sin(clock * 0.15)
 	var near: bool = false
 	for f in fires:
 		var flame := f["flame"] as MeshInstance3D
@@ -1743,7 +1922,7 @@ func _forest_tick(delta: float) -> void:
 		warmth = minf(100.0, warmth + delta * 9.0)
 		stam = minf(100.0, stam + delta * 4.0)
 	else:
-		warmth = maxf(0.0, warmth - delta * 1.7)
+		warmth = maxf(0.0, warmth - delta * (1.4 + inten * 0.8))
 	if warmth < 25.0:
 		hp = maxf(0.0, hp - delta * 1.15)
 		cold_rect.color.a = lerpf(cold_rect.color.a, 0.34 * (1.0 - warmth / 25.0), clampf(delta * 2.5, 0.0, 1.0))
@@ -1766,6 +1945,7 @@ func _forest_tick(delta: float) -> void:
 			scare_t = 0.5
 			_msg("КАПКАН! Нога повреждена, вы кровоточите.", 2.6)
 			_alert(player.global_position, 22.0)
+			_ring_spawn(player.global_position, Color(1.0, 0.2, 0.2), 12.0)
 	scent_t -= delta
 	if bleed and scent_t <= 0.0:
 		scent_t = 1.2
@@ -1773,19 +1953,60 @@ func _forest_tick(delta: float) -> void:
 		if scent.size() > 24:
 			scent.remove_at(0)
 
-func _close_trap(t: Dictionary) -> void:
-	var jl := t["jl"] as Node3D
-	var jr := t["jr"] as Node3D
-	if is_instance_valid(jl):
-		jl.rotation.z = deg_to_rad(-72.0)
-	if is_instance_valid(jr):
-		jr.rotation.z = deg_to_rad(72.0)
+func _weather_tick(delta: float) -> void:
+	if biome != Biome.FOREST:
+		return
+	weather_t += delta
+	var inten: float = 0.5 + 0.5 * sin(clock * 0.15)
+	if level_env != null and level_env.environment != null and bool(_gfx("fog", true)):
+		level_env.environment.fog_density = 0.03 + inten * 0.03
+	for s in snow:
+		if not is_instance_valid(s):
+			continue
+		s.position.y -= delta * (1.2 + inten)
+		s.position.x += float(s.get_meta("vx", 0.0)) * delta
+		s.position.z += float(s.get_meta("vz", 0.0)) * delta
+		if s.position.y < 0.05:
+			s.position.y = rng.randf_range(4.0, 6.0)
+
+func _ring_spawn(pos: Vector3, col: Color, radius: float) -> void:
+	if level_root == null or not is_instance_valid(level_root):
+		return
+	if not bool(_gfx("fog", true)) and graphics == Graphics.LOW:
+		return
+	var m := _mat(col, true)
+	var ring := _torus(level_root, 0.4, 0.5, Vector3(pos.x, 0.15, pos.z), m)
+	ring.rotation.x = PI * 0.5
+	ring.scale = Vector3(0.5, 0.5, 0.5)
+	rings.append({"node": ring, "mat": m, "life": 0.8, "max": radius})
+
+func _rings_tick(delta: float) -> void:
+	for i in range(rings.size() - 1, -1, -1):
+		var r: Dictionary = rings[i]
+		var n := r["node"] as MeshInstance3D
+		if not is_instance_valid(n):
+			rings.remove_at(i)
+			continue
+		var life: float = float(r["life"]) - delta
+		if life <= 0.0:
+			n.queue_free()
+			rings.remove_at(i)
+			continue
+		r["life"] = life
+		var prog: float = 1.0 - life / 0.8
+		var sc: float = 0.5 + prog * float(r["max"])
+		n.scale = Vector3(sc, sc, sc)
+		var m := r["mat"] as StandardMaterial3D
+		if m != null:
+			m.emission_energy_multiplier = life * 2.0
+		rings[i] = r
 
 func _enemy_tick(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	var d: Dictionary = DIFF.get(difficulty, DIFF[Difficulty.NORMAL])
 	var cd: float = float(d.get("cd", 1.8))
+	var boost: float = 1.0 + alarm_level / 150.0
 	var closest: float = 999.0
 	for e in enemies:
 		if not is_instance_valid(e):
@@ -1821,11 +2042,13 @@ func _enemy_tick(delta: float) -> void:
 			fcam = -cam.global_transform.basis.z
 			dcam = (e.global_position - cam.global_position).normalized()
 		e.lit = flash_on and batt > 1.0 and dist < 14.0 and fcam.dot(dcam) > 0.78
-		var rng_eff: float = e.sight
+		var rng_eff: float = e.sight * boost
 		if dark and not flash_on:
 			rng_eff *= 0.55
 		if e.lit:
 			rng_eff *= 1.25
+		if biome == Biome.FOREST:
+			rng_eff *= (1.0 - (0.5 + 0.5 * sin(clock * 0.15)) * 0.15)
 		var seen: bool = false
 		if not hiding and dist <= rng_eff:
 			var flat := Vector3(to_p.x, 0.0, to_p.z).normalized()
@@ -1841,6 +2064,9 @@ func _enemy_tick(delta: float) -> void:
 			e.target = player.global_position
 			e.has_target = true
 			if e.hunter:
+				if e.mode != 2:
+					_ring_spawn(player.global_position, Color(1.0, 0.2, 0.2), 8.0)
+					alarm_level = minf(100.0, alarm_level + 15.0)
 				e.alert = 100.0
 				e.mode = 2
 				if e.alarm_t <= 0.0:
@@ -1879,10 +2105,10 @@ func _enemy_tick(delta: float) -> void:
 		if e.leap_t > 0.0:
 			e.leap_t = maxf(0.0, e.leap_t - delta)
 		var goal: Vector3 = e.global_position
-		var ms: float = e.walk_spd
+		var ms: float = e.walk_spd * boost
 		if e.mode == 2:
 			goal = player.global_position
-			ms = e.run_spd
+			ms = e.run_spd * boost
 			if e.leap_t > 0.0:
 				ms *= 1.38
 			var ahead: Vector3 = e.global_position + to_p.normalized() * 1.6
@@ -1900,7 +2126,7 @@ func _enemy_tick(delta: float) -> void:
 			else:
 				e.path = PackedVector2Array()
 		elif e.mode == 1 or e.mode == 3:
-			ms = e.walk_spd * 1.25
+			ms = e.walk_spd * 1.25 * boost
 			if e.has_target:
 				goal = e.target
 			if e.mode == 3:
@@ -1986,14 +2212,14 @@ func _path(e: Enemy, world: Vector3) -> void:
 	if astar.is_point_solid(sc):
 		for o in offs:
 			var n: Vector2i = sc + o
-			if n.x >= 0 and n.y >= 0 and n.x < MAP and n.y < MAP and not astar.is_point_solid(n):
+			if n.x >= 0 and n.y >= 0 and n.x < MS and n.y < MS and not astar.is_point_solid(n):
 				sc = n
 				break
 	if astar.is_point_solid(ec):
 		var found: bool = false
 		for o in offs:
 			var n2: Vector2i = ec + o
-			if n2.x >= 0 and n2.y >= 0 and n2.x < MAP and n2.y < MAP and not astar.is_point_solid(n2):
+			if n2.x >= 0 and n2.y >= 0 and n2.x < MS and n2.y < MS and not astar.is_point_solid(n2):
 				ec = n2
 				found = true
 				break
@@ -2055,6 +2281,10 @@ func _flash_tick(delta: float) -> void:
 		var l: OmniLight3D = lights[i]
 		if is_instance_valid(l):
 			l.visible = i < budget and (not off or sin(clock * 30.0) > 0.55)
+	if gen_on and not evac_on and evac_t < 0.0:
+		hp = maxf(0.0, hp - delta * 6.0)
+		if gas_rect != null:
+			gas_rect.color.a = lerpf(gas_rect.color.a, 0.4, clampf(delta * 2.0, 0.0, 1.0))
 
 func _flash_toggle() -> void:
 	if state != GameState.PLAYING:
@@ -2108,7 +2338,45 @@ func _dash() -> void:
 	stam = maxf(0.0, stam - 15.0)
 	shake = 0.25
 	_step_sound()
+	_ring_spawn(player.global_position, Color(0.5, 0.8, 1.0), 4.0)
 	_msg("РЫВОК!", 1.1)
+
+func _close_trap(t: Dictionary) -> void:
+	var jl := t["jl"] as Node3D
+	var jr := t["jr"] as Node3D
+	if is_instance_valid(jl):
+		jl.rotation.z = deg_to_rad(-72.0)
+	if is_instance_valid(jr):
+		jr.rotation.z = deg_to_rad(72.0)
+
+func _light_fire(f: Dictionary) -> void:
+	f["lit"] = true
+	f["fuel"] = float(f["fuel"]) + 60.0
+	var fl := f["flame"] as MeshInstance3D
+	var li := f["light"] as OmniLight3D
+	if is_instance_valid(fl):
+		fl.visible = true
+	if is_instance_valid(li):
+		li.visible = true
+	var fp: Vector3 = f["pos"]
+	_alert(fp, 18.0)
+	_ring_spawn(fp, Color(1.0, 0.6, 0.2), 8.0)
+
+func _craft() -> void:
+	if scrap >= 3 and inv[2] < 3:
+		scrap -= 3
+		inv[2] += 1
+		_ach("craft", 1)
+		_msg("Скрафчено: EMP из лома (-3 лома).", 2.4)
+	elif scrap >= 2:
+		scrap -= 2
+		inv[1] += 1
+		_ach("craft", 1)
+		_msg("Скрафчено: аптечка (-2 лома).", 2.4)
+	else:
+		_msg("Нужен лом: 2 = аптечка, 3 = EMP. Лом в кучах и капканах.", 2.6)
+	_save()
+	_fill_inv()
 
 func _interact() -> void:
 	if state != GameState.PLAYING or player == null:
@@ -2130,10 +2398,11 @@ func _interact() -> void:
 		cache_node = null
 		secrets += 1
 		coins += 35
+		scrap += 2
 		inv[0] += 1
 		inv[3] += 1
 		_save()
-		_msg("Тайник! +35 монет, шприц и батарея.", 2.8)
+		_msg("Тайник! +35 монет, +2 лома, шприц и батарея.", 2.8)
 		return
 	for i in range(masks.size() - 1, -1, -1):
 		var mk: Node3D = masks[i]
@@ -2141,7 +2410,7 @@ func _interact() -> void:
 			mk.queue_free()
 			masks.remove_at(i)
 			mask_t = 75.0
-			_msg("Газ-маска: 75 с иммунитета.", 2.6)
+			_msg("Противогаз надет: 75 с иммунитета к газу.", 2.6)
 			return
 	for v in vents:
 		if not bool(v["on"]):
@@ -2156,10 +2425,11 @@ func _interact() -> void:
 			if is_instance_valid(gl):
 				gl.visible = false
 			valves += 1
+			scrap += 1
 			coins += 15
 			_ach("eng", 1)
 			_save()
-			_msg("Вентиль перекрыт (+15 монет).", 2.6)
+			_msg("Вентиль перекрыт (+15 монет, +1 лом).", 2.6)
 			return
 	for b in breakers:
 		var bp: Vector3 = b["pos"]
@@ -2189,6 +2459,29 @@ func _interact() -> void:
 				sm.emission = sm.albedo_color
 			_msg("Терминал: цель на компасе 25 с.", 2.6)
 			return
+	for b in benches:
+		var bp: Vector3 = b["pos"]
+		if pp.distance_to(bp) < 3.0:
+			_craft()
+			return
+	for i in range(tags.size() - 1, -1, -1):
+		var tg: Dictionary = tags[i]
+		var tp2: Vector3 = tg["pos"]
+		if pp.distance_to(tp2) < 2.4:
+			var nn := tg["node"] as Node3D
+			if is_instance_valid(nn):
+				nn.queue_free()
+			tags.remove_at(i)
+			if str(tg["kind"]) == "tag":
+				tags_found += 1
+				coins += 10
+				_ach("tags", 1)
+				_msg("Найден жетон погибшего (+10 монет). Всего: %d" % tags_found, 2.6)
+			else:
+				scrap += 2
+				_msg("Собран лом (+2). Всего лома: %d" % scrap, 2.0)
+			_save()
+			return
 	for f in fires:
 		var fp: Vector3 = f["pos"]
 		if pp.distance_to(fp) < 3.2:
@@ -2203,13 +2496,14 @@ func _interact() -> void:
 	for t in traps:
 		if not bool(t["armed"]):
 			continue
-		var tp2: Vector3 = t["pos"]
-		if pp.distance_to(tp2) < 2.2:
+		var tp3: Vector3 = t["pos"]
+		if pp.distance_to(tp3) < 2.2:
 			t["armed"] = false
 			_close_trap(t)
+			scrap += 2
 			coins += 8
 			_save()
-			_msg("Капкан обезврежен (+8 монет).", 2.2)
+			_msg("Капкан обезврежен (+8 монет, +2 лома).", 2.2)
 			return
 	for i in range(berries.size() - 1, -1, -1):
 		var bs: Node3D = berries[i]
@@ -2220,7 +2514,8 @@ func _interact() -> void:
 			if safe:
 				hp = minf(100.0, hp + 12.0)
 				stam = minf(100.0, stam + 22.0)
-				_msg("Синие ягоды: +12 HP, +22 выносливости.", 2.4)
+				warmth = minf(100.0, warmth + 6.0)
+				_msg("Синие ягоды: +12 HP, +22 выносл., +6 тепла.", 2.4)
 			else:
 				poison_t = 8.0
 				_msg("Красные ягоды ядовиты! Отравление 8 с.", 2.6)
@@ -2234,20 +2529,22 @@ func _interact() -> void:
 			notes_read += 1
 			coins += 10
 			_ach("lore", 1)
-			var nn := n["node"] as Node3D
-			if is_instance_valid(nn):
-				nn.queue_free()
+			var nn2 := n["node"] as Node3D
+			if is_instance_valid(nn2):
+				nn2.queue_free()
 			_save()
 			_msg(str(n["text"]), 5.0)
 			return
 	if not gen_on and pp.distance_to(gen_pos) < 3.6:
 		if fuses >= FUSE_GOAL:
 			gen_on = true
+			evac_on = true
+			evac_t = EVAC_TIME
 			if gen_mat != null:
 				gen_mat.albedo_color = Color(0.2, 0.95, 0.45)
 				gen_mat.emission = gen_mat.albedo_color
 			_net_share()
-			_msg("Генератор запущен! К зелёному выходу!", 3.5)
+			_msg("Генератор запущен! Эвакуация %0.f с — бегите к выходу!" % evac_t, 4.0)
 		else:
 			_msg("Нужно %d предохранителя (сейчас %d)." % [FUSE_GOAL, fuses], 2.2)
 		return
@@ -2258,18 +2555,6 @@ func _interact() -> void:
 			_msg("Сначала запустите генератор!", 2.2)
 		return
 	_msg("Рядом нет объектов для взаимодействия.", 1.6)
-
-func _light_fire(f: Dictionary) -> void:
-	f["lit"] = true
-	f["fuel"] = float(f["fuel"]) + 60.0
-	var fl := f["flame"] as MeshInstance3D
-	var li := f["light"] as OmniLight3D
-	if is_instance_valid(fl):
-		fl.visible = true
-	if is_instance_valid(li):
-		li.visible = true
-	var fp: Vector3 = f["pos"]
-	_alert(fp, 18.0)
 
 func _use_emp() -> void:
 	if state != GameState.PLAYING and state != GameState.INVENTORY:
@@ -2282,6 +2567,7 @@ func _use_emp() -> void:
 	inv[2] -= 1
 	shake = 0.5
 	pin_t = 0.0
+	alarm_level = minf(100.0, alarm_level + 15.0)
 	var n: int = 0
 	for e in enemies:
 		if is_instance_valid(e) and player.global_position.distance_to(e.global_position) <= 10.5:
@@ -2293,6 +2579,7 @@ func _use_emp() -> void:
 			lm.albedo_color = Color(0.4, 0.4, 0.45)
 			lm.emission = lm.albedo_color
 	cam_alarm = 0.0
+	_ring_spawn(player.global_position, Color(0.3, 0.6, 1.0), 11.0)
 	_save()
 	_fill_inv()
 	_msg("EMP! Оглушено: %d, камеры обесточены." % n, 2.4)
@@ -2345,6 +2632,7 @@ func _use_slot(i: int) -> void:
 				pos = player.global_position + (-player.global_transform.basis.z * 5.0)
 			_flare(pos)
 			_alert(pos, 16.0)
+			_ring_spawn(pos, Color(1.0, 0.5, 0.2), 9.0)
 			_msg("Флэр брошен! Враги отвлечены.", 2.2)
 	_save()
 	_fill_inv()
@@ -2400,7 +2688,7 @@ func _prompt() -> String:
 		return "[G] Тайник"
 	for mk in masks:
 		if is_instance_valid(mk) and pp.distance_to(mk.global_position) < 2.8:
-			return "[G] Газ-маска"
+			return "[G] Противогаз"
 	for v in vents:
 		if bool(v["on"]):
 			var vp3: Vector3 = v["pos"]
@@ -2414,6 +2702,16 @@ func _prompt() -> String:
 		var tp: Vector3 = t["pos"]
 		if pp.distance_to(tp) < 2.8 and not bool(t["used"]):
 			return "[G] Терминал-сканер"
+	for b in benches:
+		var bp: Vector3 = b["pos"]
+		if pp.distance_to(bp) < 3.0:
+			return "[G] Верстак (крафт)"
+	for tg in tags:
+		var tp2: Vector3 = tg["pos"]
+		if pp.distance_to(tp2) < 2.4:
+			if str(tg["kind"]) == "tag":
+				return "[G] Жетон"
+			return "[G] Лом"
 	for f in fires:
 		var fp: Vector3 = f["pos"]
 		if pp.distance_to(fp) < 3.2:
@@ -2422,8 +2720,8 @@ func _prompt() -> String:
 			return "[G] Костёр (флэр)"
 	for t in traps:
 		if bool(t["armed"]):
-			var tp2: Vector3 = t["pos"]
-			if pp.distance_to(tp2) < 2.2:
+			var tp3: Vector3 = t["pos"]
+			if pp.distance_to(tp3) < 2.2:
 				return "[G] Обезвредить капкан"
 	for bs in berries:
 		if is_instance_valid(bs) and pp.distance_to(bs.global_position) < 2.4:
@@ -2538,7 +2836,7 @@ func _panel(p: PanelContainer, bg: Color, border: Color) -> void:
 
 func _header() -> void:
 	if coins_lbl != null:
-		coins_lbl.text = "МОНЕТЫ: %d  |  ПОБЕД: %d/%d" % [coins, wins, runs]
+		coins_lbl.text = "МОНЕТЫ: %d | РАНГ: %s | ПОБЕД: %d/%d" % [coins, _rank(), wins, runs]
 	if daily_lbl != null:
 		daily_lbl.text = _daily_text()
 	if cont_btn != null:
@@ -2617,7 +2915,7 @@ func _build_hud() -> void:
 	hud_root.add_child(cold_rect)
 	var top := VBoxContainer.new()
 	top.position = Vector2(18, 14)
-	top.size = Vector2(470, 150)
+	top.size = Vector2(480, 160)
 	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(top)
 	hp_bar = ProgressBar.new()
@@ -2649,8 +2947,8 @@ func _build_hud() -> void:
 	top.add_child(threat_lbl)
 	var tr := VBoxContainer.new()
 	tr.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	tr.position = Vector2(-340, 14)
-	tr.size = Vector2(320, 90)
+	tr.position = Vector2(-360, 14)
+	tr.size = Vector2(340, 90)
 	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hud_root.add_child(tr)
 	time_lbl = Label.new()
@@ -2673,7 +2971,7 @@ func _build_hud() -> void:
 	hint_lbl = Label.new()
 	hint_lbl.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	hint_lbl.position = Vector2(20, -108)
-	hint_lbl.size = Vector2(760, 32)
+	hint_lbl.size = Vector2(780, 32)
 	hint_lbl.add_theme_font_size_override("font_size", 13)
 	hud_root.add_child(hint_lbl)
 	hotbar = HBoxContainer.new()
@@ -2748,7 +3046,7 @@ func _build_hud() -> void:
 	inv_panel.add_child(iv)
 	end_panel = PanelContainer.new()
 	end_panel.visible = false
-	end_panel.size = Vector2(560, 330)
+	end_panel.size = Vector2(580, 340)
 	_panel(end_panel, Color(0.05, 0.06, 0.09, 0.97), Color(0.92, 0.72, 0.2, 0.95))
 	hud_root.add_child(end_panel)
 	var ev := VBoxContainer.new()
@@ -2832,16 +3130,19 @@ func _hud_tick() -> void:
 		if mask_t > 0.0:
 			extra += " | МАСКА %.0f" % mask_t
 		if poison_t > 0.0:
-			extra += " | ЯД %.0f" % poison_t
+			extra += " | ЯД %.0ф" % poison_t
+		if adre_t > 0.0:
+			extra += " | АДРЕНАЛИН"
 		if biome == Biome.FOREST:
 			extra += " | ТЕПЛО %.0f%%" % warmth
+		extra += " | ЛОМ %d" % scrap
 		var net_txt: String = "ОФЛАЙН"
 		if online and multiplayer.has_multiplayer_peer():
 			net_txt = "ОНЛАЙН %dмс (%d)" % [ping, online_players]
 		var gen_txt: String = "ВЫКЛ"
 		if gen_on:
 			gen_txt = "ВКЛ"
-		info_lbl.text = "%s | Предохр. %d/%d | Генератор %s%s" % [net_txt, fuses, FUSE_GOAL, gen_txt, extra]
+		info_lbl.text = "%s | Предохр. %d/%d | Ген. %s%s" % [net_txt, fuses, FUSE_GOAL, gen_txt, extra]
 		if not near.is_empty():
 			info_lbl.text += "  |  " + near
 	if threat_lbl != null:
@@ -2860,9 +3161,16 @@ func _hud_tick() -> void:
 			at = " | КАМЕРА!"
 		if dark:
 			at += " | СВЕТ ВЫКЛ"
+		at += " | ТРЕВОГА %.0f%%" % alarm_level
 		threat_lbl.text = "Шум %.0f%% | Тревога %.0f%% | Угроза %s%s" % [noise, amax, nt, at]
 	if time_lbl != null:
-		time_lbl.text = "Время %.1fс | Монеты %d | Записки %d" % [run_t, coins, notes_read]
+		var ft: String = ""
+		if show_fps:
+			ft = " | FPS %.0f" % fps_val
+		var ev_t: String = ""
+		if evac_on:
+			ev_t = " | ЭВАК %.0fс" % evac_t
+		time_lbl.text = "Время %.1fс | Монеты %d | Записки %d | %s%s%s" % [run_t, coins, notes_read, _rank(), ev_t, ft]
 	if compass_lbl != null and player != null:
 		var g: Vector3 = _goal()
 		var tag: String = "Цель"
@@ -2871,9 +3179,9 @@ func _hud_tick() -> void:
 		compass_lbl.text = "%s: %.0f м (%s)" % [tag, player.global_position.distance_to(g), _dir(g)]
 	if hint_lbl != null:
 		if biome == Biome.BUNKER:
-			hint_lbl.text = "G — вентиль/маска/рубильник/терминал | E — шкаф | F — фонарь | Q — EMP | Space — рывок"
+			hint_lbl.text = "G — вентиль/противогаз/рубильник/терминал/верстак/жетон | E — шкаф | F — фонарь | Q — EMP"
 		else:
-			hint_lbl.text = "G — костёр/капкан/ягоды/записка | E — куст | F — фонарь | Space — рывок"
+			hint_lbl.text = "G — костёр(флэр)/капкан/ягоды/записка/верстак/жетон | E — куст | F — фонарь | Space — рывок"
 	if hotbar != null:
 		for i in range(mini(hot_btns.size(), inv.size())):
 			var pre: String = ""
@@ -2891,7 +3199,7 @@ func _fill_inv() -> void:
 		c.queue_free()
 	var sk: Dictionary = _skin(sel_char)
 	var h := Label.new()
-	h.text = "ИНВЕНТАРЬ  |  %s" % str(sk["name"])
+	h.text = "ИНВЕНТАРЬ  |  %s  |  Ранг: %s" % [str(sk["name"]), _rank()]
 	h.add_theme_font_size_override("font_size", 18)
 	v.add_child(h)
 	var s := Label.new()
@@ -2899,7 +3207,7 @@ func _fill_inv() -> void:
 	s.add_theme_font_size_override("font_size", 13)
 	v.add_child(s)
 	var x := Label.new()
-	var xt: String = "Графика: %s | Записки %d | Вентили %d" % [str(_gfx("name", "Средняя")), notes_read, valves]
+	var xt: String = "Графика: %s | Записки %d | Жетоны %d | Вентили %d | Лом %d" % [str(_gfx("name", "Средняя")), notes_read, tags_found, valves, scrap]
 	if biome == Biome.FOREST:
 		xt += " | Тепло %.0f%%" % warmth
 	if mask_t > 0.0:
@@ -3094,7 +3402,7 @@ func _build_menu_ui() -> void:
 	t.add_theme_color_override("font_color", Color(0.92, 0.18, 0.22))
 	lb.add_child(t)
 	var ver := Label.new()
-	ver.text = "v" + VERSION + " STABLE"
+	ver.text = "v" + VERSION + " • студия DARK SIGNAL"
 	ver.add_theme_font_size_override("font_size", 11)
 	lb.add_child(ver)
 	coins_lbl = Label.new()
@@ -3112,6 +3420,7 @@ func _build_menu_ui() -> void:
 	cont_btn = _btn("ПРОДОЛЖИТЬ", Callable(self, "_continue"))
 	lb.add_child(cont_btn)
 	lb.add_child(_btn("МАГАЗИН", Callable(self, "_open_tab").bind("shop")))
+	lb.add_child(_btn("НОВОСТИ", Callable(self, "_open_tab").bind("news")))
 	lb.add_child(_btn("ДОСТИЖЕНИЯ", Callable(self, "_open_tab").bind("ach")))
 	lb.add_child(_btn("ОНЛАЙН", Callable(self, "_open_tab").bind("net")))
 	lb.add_child(_btn("НАСТРОЙКИ", Callable(self, "_open_tab").bind("set")))
@@ -3204,6 +3513,9 @@ func _fill_tab() -> void:
 	elif cur_tab == "shop":
 		tab_title.text = "МАГАЗИН"
 		_tab_shop()
+	elif cur_tab == "news":
+		tab_title.text = "НОВОСТИ"
+		_tab_news()
 	elif cur_tab == "ach":
 		tab_title.text = "ДОСТИЖЕНИЯ"
 		_tab_ach()
@@ -3225,15 +3537,15 @@ func _tab_play() -> void:
 	var p2s: String = ""
 	if biome == Biome.FOREST:
 		p2s = "✓ "
-	tab_list.add_child(_btn(p1 + "БУНКЕР: газ, камеры, охрана", Callable(self, "_set_biome").bind(0)))
-	tab_list.add_child(_btn(p2s + "ЛЕС: холод, костры, монстр", Callable(self, "_set_biome").bind(1)))
+	tab_list.add_child(_btn(p1 + "БУНКЕР 15x15: газ, камеры, охрана", Callable(self, "_set_biome").bind(0)))
+	tab_list.add_child(_btn(p2s + "ЛЕС 21x21: холод, снегопад, монстр", Callable(self, "_set_biome").bind(1)))
 	var hint := Label.new()
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.add_theme_font_size_override("font_size", 12)
 	if biome == Biome.BUNKER:
-		hint.text = "Комнаты и коридоры, потолок, световые панели, газовые утечки и вентили, камеры, рубильники, терминалы. Охранников 1–2: увидел — сразу погоня и захват."
+		hint.text = "Настоящий бункер: комнаты, трубы, щитовые, знаки опасности, противогазы на стойках, записки, верстаки и жетоны. Охранников 1–2: увидел — сразу погоня и захват."
 	else:
-		hint.text = "Холод, костры (розжиг флэром), капканы, синие и красные ягоды, записки. Монстр идёт по запаху крови."
+		hint.text = "Большой лес: снегопад и туман волнами, костры (розжиг флэром), капканы, ягоды, записки, жетоны и верстак. Монстр идёт по запаху крови."
 	tab_list.add_child(hint)
 	var l2 := Label.new()
 	l2.text = "2. СЛОЖНОСТЬ:"
@@ -3261,6 +3573,31 @@ func _set_diff(d: int) -> void:
 	difficulty = clampi(d, 0, 2)
 	_fill_tab()
 
+func _tab_news() -> void:
+	for item in NEWS_ITEMS:
+		var card := PanelContainer.new()
+		_panel(card, Color(0.08, 0.10, 0.14, 0.94), Color(0.32, 0.62, 0.92, 0.8))
+		tab_list.add_child(card)
+		var box := VBoxContainer.new()
+		box.add_theme_constant_override("separation", 4)
+		card.add_child(box)
+		var dl := Label.new()
+		dl.text = str(item.get("date", ""))
+		dl.add_theme_font_size_override("font_size", 12)
+		dl.add_theme_color_override("font_color", Color(0.98, 0.78, 0.25))
+		box.add_child(dl)
+		var tl := Label.new()
+		tl.text = str(item.get("title", ""))
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.add_theme_font_size_override("font_size", 16)
+		box.add_child(tl)
+		var bl := Label.new()
+		bl.text = str(item.get("body", ""))
+		bl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		bl.add_theme_font_size_override("font_size", 13)
+		bl.add_theme_color_override("font_color", Color(0.78, 0.84, 0.90))
+		box.add_child(bl)
+
 func _tab_shop() -> void:
 	var fr := HBoxContainer.new()
 	tab_list.add_child(fr)
@@ -3286,6 +3623,11 @@ func _tab_shop() -> void:
 		var b2 := _btn(str(kp[1]), Callable(self, "_buy_upg").bind(str(kp[0])))
 		b2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		ur.add_child(b2)
+	var ny := Label.new()
+	ny.text = "НОВОГОДНЯЯ КОЛЛЕКЦИЯ + ПОДАРКИ СТУДИИ (бесплатные уже у вас):"
+	ny.add_theme_font_size_override("font_size", 13)
+	ny.add_theme_color_override("font_color", Color(0.6, 0.9, 1.0))
+	tab_list.add_child(ny)
 	for sk in SKINS:
 		if str(sk["cat"]) != shop_filter:
 			continue
@@ -3467,6 +3809,7 @@ func _tab_set() -> void:
 	tab_list.add_child(_btn("ТРЯСКА: %s" % ("ВКЛ" if shake_on else "ВЫКЛ"), Callable(self, "_t_shake")))
 	tab_list.add_child(_btn("КОМПАС: %s" % ("ВКЛ" if show_compass else "ВЫКЛ"), Callable(self, "_t_compass")))
 	tab_list.add_child(_btn("ПОДСКАЗКИ: %s" % ("ВКЛ" if show_hints else "ВЫКЛ"), Callable(self, "_t_hints")))
+	tab_list.add_child(_btn("FPS-МЕТР: %s" % ("ВКЛ" if show_fps else "ВЫКЛ"), Callable(self, "_t_fps")))
 	tab_list.add_child(_btn("МУЗЫКА: %s" % ("ВКЛ" if music_on else "ВЫКЛ"), Callable(self, "_t_music")))
 	tab_list.add_child(_btn("ЗВУКИ: %s" % ("ВКЛ" if sfx_on else "ВЫКЛ"), Callable(self, "_t_sfx")))
 	var cl := Label.new()
@@ -3505,6 +3848,11 @@ func _t_compass() -> void:
 
 func _t_hints() -> void:
 	show_hints = not show_hints
+	_save()
+	_fill_tab()
+
+func _t_fps() -> void:
+	show_fps = not show_fps
 	_save()
 	_fill_tab()
 
@@ -4102,7 +4450,6 @@ func _rpc_sync(pid: int, sf: int, sg: bool) -> void:
 			gen_mat.albedo_color = Color(0.2, 0.95, 0.45)
 			gen_mat.emission = gen_mat.albedo_color
 		_msg("Союзник запустил генератор!", 2.5)
-
 func _mat(col: Color, emissive: bool = false) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
 	m.albedo_color = col
@@ -4133,8 +4480,8 @@ func _tex(pattern: String, tint: Color, stripe: Color) -> ImageTexture:
 				c = Color(clampf((tint.r + w) * sm, 0.0, 1.0), clampf((tint.g + w) * sm, 0.0, 1.0), clampf((tint.b + w) * sm, 0.0, 1.0), 1.0)
 			elif pattern == "skin":
 				var p: float = sin(fx * 240.0 + cos(fy * 210.0) * 2.2) * 0.038
-				var wm2: float = sin(fy * PI) * 0.028
-				c = Color(clampf(tint.r + p + wm2, 0.0, 1.0), clampf(tint.g + p * 0.85, 0.0, 1.0), clampf(tint.b + p * 0.68, 0.0, 1.0), 1.0)
+				var wm: float = sin(fy * PI) * 0.028
+				c = Color(clampf(tint.r + p + wm, 0.0, 1.0), clampf(tint.g + p * 0.85, 0.0, 1.0), clampf(tint.b + p * 0.68, 0.0, 1.0), 1.0)
 			elif pattern == "chitin":
 				var r: float = absf(sin(fy * 64.0 + sin(fx * 28.0) * 0.7))
 				var cr: float = 1.0
@@ -4163,54 +4510,75 @@ func _tex_mat(col: Color, pattern: String, rough: float, metal: float, stripe: C
 	m.metallic = metal
 	return m
 
-func _build_rig(sk: Dictionary, role: String) -> Node3D:
-	var monster: bool = role == "monster"
-	var guard: bool = role == "guard"
-	var hat: String = str(sk.get("hat", "roofer"))
-	var digger: bool = hat == "helmet"
-	var roofer: bool = hat == "roofer"
+func _skin_mat(tone: Color) -> StandardMaterial3D:
+	var m := _tex_mat(tone, "skin", 0.42, 0.0, tone.darkened(0.2))
+	if graphics == Graphics.HIGH:
+		m.subsurf_scattering_enabled = true
+		m.subsurf_scattering_strength = 0.35
+		m.rim_enabled = true
+		m.rim = 0.35
+		m.rim_tint = 0.6
+	return m
+
+func _rig_style(skin: Dictionary, role: String) -> String:
+	if role == "monster":
+		return "monster"
+	if role == "guard":
+		return "guard"
+	var hat: String = str(skin.get("hat", "roofer"))
+	if hat == "helmet":
+		return "digger"
+	return "roofer"
+
+func _build_rig(skin: Dictionary, role: String) -> Node3D:
+	var style: String = _rig_style(skin, role)
 	var root := Node3D.new()
 	root.name = "Rig"
-	root.set_meta("style", role)
-	var tone: Color = sk.get("skin", Color(0.78, 0.58, 0.45))
-	var body: Color = sk.get("body", Color(0.18, 0.25, 0.33))
-	var accent: Color = sk.get("accent", Color(0.92, 0.48, 0.12))
-	var eye: Color = sk.get("eye", Color(0.24, 0.56, 0.84))
-	var skin_m := _tex_mat(tone, "skin", 0.45, 0.0, tone.darkened(0.2))
-	if graphics == Graphics.HIGH:
-		skin_m.subsurf_scattering_enabled = true
-		skin_m.subsurf_scattering_strength = 0.35
-		skin_m.rim_enabled = true
-		skin_m.rim = 0.35
-	var cloth := _tex_mat(body, "chitin" if monster else "cloth", 0.62, 0.2, accent)
+	root.set_meta("style", style)
+	var is_monster: bool = style == "monster"
+	var is_guard: bool = style == "guard"
+	var is_digger: bool = style == "digger"
+	var is_roofer: bool = style == "roofer"
+	var tone: Color = skin.get("skin", Color(0.78, 0.58, 0.45))
+	var body: Color = skin.get("body", Color(0.18, 0.25, 0.33))
+	var accent: Color = skin.get("accent", Color(0.92, 0.48, 0.12))
+	var eye: Color = skin.get("eye", Color(0.24, 0.56, 0.84))
+	var hat: String = str(skin.get("hat", "roofer"))
+	var skin_m := _skin_mat(tone)
+	var brow_m := _tex_mat(tone.darkened(0.3), "skin", 0.55, 0.0)
+	var lid_m := _skin_mat(tone.darkened(0.12))
+	var lip_m := _skin_mat(tone.darkened(0.3))
+	var cloth := _tex_mat(body, "chitin" if is_monster else "cloth", 0.62, 0.14 if not is_monster else 0.3, accent)
 	var armor := _tex_mat(body.lightened(0.14), "metal", 0.32, 0.66, accent)
-	var acc := _tex_mat(accent, "vest" if guard else "cloth", 0.44, 0.3, Color(0.98, 0.92, 0.72))
-	var joint := _tex_mat(body.darkened(0.25), "metal", 0.5, 0.4)
+	var acc := _tex_mat(accent, "vest" if is_guard else "cloth", 0.44, 0.3, Color(0.98, 0.92, 0.72))
+	var joint := _tex_mat(body.darkened(0.25), "chitin" if is_monster else "metal", 0.5, 0.4)
 	var metal := _tex_mat(Color(0.72, 0.76, 0.82), "metal", 0.22, 0.9)
-	var rubber := _mat(Color(0.1, 0.11, 0.13))
+	var rubber := _mat(Color(0.10, 0.11, 0.13))
 	var glow := _mat(accent, true)
-	var tooth := _mat(Color(0.96, 0.93, 0.84))
-	var iris := _mat(eye, true) if monster else _mat(eye)
-	var pupil := _mat(Color(0.01, 0.01, 0.015))
+	glow.emission_energy_multiplier = 1.7
 	var sclera := _mat(Color(0.99, 0.98, 0.96))
+	var iris := _mat(eye, true) if is_monster else _mat(eye)
+	var pupil := _mat(Color(0.01, 0.01, 0.015))
+	var tooth := _mat(Color(0.96, 0.93, 0.84))
+	var mouth := _mat(Color(0.14, 0.01, 0.02))
 	var core := _mat(accent, true)
 	core.emission_energy_multiplier = 2.4
 	root.set_meta("core", core)
 	var w: float = 1.0
 	var hs: float = 1.0
 	var hunch: float = 0.0
-	if guard:
+	if is_guard:
 		w = 1.12
 		hs = 1.06
-	elif digger:
+	elif is_digger:
 		w = 1.2
 		hs = 0.97
 		hunch = -0.16
-	elif roofer:
+	elif is_roofer:
 		w = 0.92
 		hs = 1.06
 		hunch = -0.08
-	if monster:
+	if is_monster:
 		w = 1.1
 		hs = 1.28
 		hunch = -0.32
@@ -4220,7 +4588,7 @@ func _build_rig(sk: Dictionary, role: String) -> Node3D:
 	pelvis.position = Vector3(0.0, 0.92 * hs, 0.0)
 	root.add_child(pelvis)
 	_caps(pelvis, 0.17 * w, 0.34, Vector3.ZERO, cloth)
-	if monster:
+	if is_monster:
 		for i in range(6):
 			var sp := _cyl(pelvis, 0.004, 0.055, 0.18, Vector3(0.0, 0.08 + float(i) * 0.1, 0.17), tooth)
 			sp.rotation.x = -0.75
@@ -4240,62 +4608,80 @@ func _build_rig(sk: Dictionary, role: String) -> Node3D:
 		t2.name = "Tail2"
 		t2.position = Vector3(0.0, 0.0, 0.26)
 		t1.add_child(t2)
-		var blade := _cyl(t2, 0.003, 0.05, 0.26, Vector3(0.0, 0.02, 0.16), tooth)
-		blade.rotation.x = 1.45
+		_caps(t2, 0.032, 0.24, Vector3(0.0, 0.0, 0.1), joint).rotation.x = 1.25
+		var bl := _cyl(t2, 0.003, 0.05, 0.26, Vector3(0.0, 0.02, 0.22), tooth)
+		bl.rotation.x = 1.45
 	else:
 		_box(pelvis, Vector3(0.4 * w, 0.07, 0.28 * w), Vector3(0.0, 0.07, 0.0), acc)
 		_box(pelvis, Vector3(0.09, 0.06, 0.03), Vector3(0.0, 0.07, -0.15 * w), metal)
 		_box(pelvis, Vector3(0.27, 0.32, 0.13), Vector3(0.0, 0.27, 0.18), joint)
 		for s in [-1.0, 1.0]:
 			_box(pelvis, Vector3(0.09, 0.12, 0.07), Vector3(s * 0.16 * w, 0.0, -0.12 * w), joint)
-		if roofer:
+		if is_roofer:
 			var coil := _torus(pelvis, 0.10, 0.16, Vector3(0.0, 0.27, 0.26), acc)
 			coil.rotation.x = 1.2
 			var bin := _torus(pelvis, 0.03, 0.05, Vector3(0.19 * w, 0.02, -0.1), metal)
 			bin.rotation.z = 0.4
-		if digger:
+			for s in [-1.0, 1.0]:
+				var lp := _torus(pelvis, 0.07, 0.10, Vector3(s * 0.12 * w, -0.12, 0.0), acc)
+				lp.rotation.x = PI * 0.5
+		if is_digger:
 			_caps(pelvis, 0.075, 0.34, Vector3(0.09, 0.28, 0.25), metal)
-		if guard:
+			_caps(pelvis, 0.03, 0.1, Vector3(0.09, 0.47, 0.25), acc)
+		if is_guard:
 			_box(pelvis, Vector3(0.035, 0.28, 0.035), Vector3(-0.21 * w, -0.02, 0.06), rubber)
+			_box(pelvis, Vector3(0.045, 0.08, 0.045), Vector3(-0.21 * w, 0.10, 0.06), acc)
 	var torso := Node3D.new()
 	torso.name = "Torso"
 	torso.position = Vector3(0.0, 0.1, 0.0)
 	torso.rotation.x = hunch
 	pelvis.add_child(torso)
-	_caps(torso, 0.15 * w, 0.26, Vector3(0.0, 0.07 * hs, 0.0), cloth if not monster else skin_m)
-	_caps(torso, 0.168 * w, 0.3, Vector3(0.0, 0.2 * hs, 0.0), cloth if not monster else skin_m)
+	_caps(torso, 0.15 * w, 0.26, Vector3(0.0, 0.07 * hs, 0.0), cloth if not is_monster else skin_m)
+	_caps(torso, 0.168 * w, 0.3, Vector3(0.0, 0.2 * hs, 0.0), cloth if not is_monster else skin_m)
 	var chest := Node3D.new()
 	chest.name = "Chest"
 	chest.position = Vector3(0.0, 0.28 * hs, 0.0)
 	torso.add_child(chest)
 	_caps(chest, 0.215 * w, 0.52, Vector3(0.0, 0.15 * hs, 0.0), cloth)
-	if monster:
+	if is_monster:
 		_orb(chest, 0.095, Vector3(0.0, 0.16 * hs, -0.16), core)
+		var halo := _orb(chest, 0.14, Vector3(0.0, 0.16 * hs, -0.14), core)
+		halo.scale = Vector3(1.0, 1.0, 0.55)
 		for i in range(6):
 			var rib := _box(chest, Vector3(0.52 * w, 0.032, 0.36 * w), Vector3(0.0, float(i) * 0.055, 0.0), tooth if i % 2 == 0 else joint)
 			rib.rotation.z = sin(float(i)) * 0.06
 		for s in [-1.0, 1.0]:
-			var sp2 := _cyl(chest, 0.004, 0.065, 0.28, Vector3(s * 0.31 * w, 0.34, 0.02), tooth)
-			sp2.rotation.z = -s * 0.65
+			var ss := _cyl(chest, 0.004, 0.065, 0.28, Vector3(s * 0.31 * w, 0.34, 0.02), tooth)
+			ss.rotation.z = -s * 0.65
+		_box(chest, Vector3(0.02, 0.28 * hs, 0.02), Vector3(0.0, 0.14 * hs, -0.2 * w), glow)
 	else:
 		_box(chest, Vector3(0.35 * w, 0.27 * hs, 0.06), Vector3(0.0, 0.16 * hs, -0.16 * w), armor)
 		_box(chest, Vector3(0.3 * w, 0.02, 0.02), Vector3(0.0, 0.05 * hs, -0.2 * w), glow)
+		_box(chest, Vector3(0.26 * w, 0.06, 0.2 * w), Vector3(0.0, 0.32 * hs, 0.0), joint)
 		for s in [-1.0, 1.0]:
 			var st := _box(chest, Vector3(0.05, 0.36 * hs, 0.02), Vector3(s * 0.12 * w, 0.16 * hs, -0.18 * w), acc)
 			st.rotation.z = s * 0.18
-		if guard:
+			_box(chest, Vector3(0.055, 0.04, 0.03), Vector3(s * 0.10 * w, 0.10 * hs, -0.19 * w), metal)
+		if is_guard:
 			var sir := _mat(Color(1.0, 0.15, 0.15), true)
 			sir.emission_energy_multiplier = 0.5
 			_orb(chest, 0.05, Vector3(-0.33, 0.4, 0.0), sir)
 			root.set_meta("siren", sir)
 			_box(chest, Vector3(0.07, 0.11, 0.05), Vector3(0.21 * w, 0.3, -0.12), rubber)
+			_box(chest, Vector3(0.012, 0.16, 0.012), Vector3(0.21 * w, 0.42, -0.12), joint)
 			_box(chest, Vector3(0.06, 0.06, 0.02), Vector3(-0.12 * w, 0.24 * hs, -0.2 * w), acc)
-		if digger:
+			_box(chest, Vector3(0.32 * w, 0.26 * hs, 0.05), Vector3(0.0, 0.16 * hs, 0.16 * w), armor)
+		if is_digger:
 			for px in [-0.11, 0.0, 0.11]:
 				_box(chest, Vector3(0.085, 0.1, 0.055), Vector3(px * w, 0.02, -0.19 * w), joint)
+			_box(chest, Vector3(0.1, 0.05, 0.04), Vector3(0.0, 0.3 * hs, -0.18 * w), metal)
+		if is_roofer:
+			_box(chest, Vector3(0.22 * w, 0.05, 0.04), Vector3(0.0, 0.22 * hs, -0.19 * w), acc)
+			var asc := _torus(chest, 0.03, 0.05, Vector3(0.10 * w, 0.20 * hs, -0.20 * w), metal)
+			asc.rotation.y = 0.5
 	var span: float = 0.31 * w
 	for s in [-1.0, 1.0]:
-		var pa := _orb(chest, 0.125 * w, Vector3(s * span, 0.27 * hs, 0.0), armor if not monster else joint)
+		var pa := _orb(chest, 0.125 * w, Vector3(s * span, 0.27 * hs, 0.0), armor if not is_monster else joint)
 		pa.scale = Vector3(1.12, 0.78, 1.12)
 	var neck := Node3D.new()
 	neck.name = "Neck"
@@ -4307,12 +4693,18 @@ func _build_rig(sk: Dictionary, role: String) -> Node3D:
 	hn.position = Vector3(0.0, 0.13 * hs, 0.0)
 	neck.add_child(hn)
 	_orb(hn, 0.15, Vector3(0.0, 0.15, 0.0), skin_m)
-	if monster:
+	if is_monster:
+		var sk2 := _box(hn, Vector3(0.15, 0.06, 0.22), Vector3(0.0, 0.24, 0.02), joint)
+		sk2.rotation.x = -0.15
+		for s in [-1.0, 1.0]:
+			var cr2 := _cyl(hn, 0.003, 0.035, 0.14, Vector3(s * 0.06, 0.3, 0.06), tooth)
+			cr2.rotation.x = -0.4
 		var jaw := Node3D.new()
 		jaw.name = "Jaw"
 		jaw.position = Vector3(0.0, 0.08, -0.06)
 		hn.add_child(jaw)
-		_box(jaw, Vector3(0.16, 0.055, 0.18), Vector3(0.0, -0.02, -0.05), _mat(Color(0.14, 0.01, 0.02)))
+		_box(jaw, Vector3(0.16, 0.055, 0.18), Vector3(0.0, -0.02, -0.05), mouth)
+		_box(jaw, Vector3(0.17, 0.02, 0.19), Vector3(0.0, -0.05, -0.05), joint)
 		for i in range(5):
 			_cyl(jaw, 0.002, 0.013, 0.06, Vector3((float(i) - 2.0) * 0.032, 0.02, -0.12), tooth)
 		for i in range(5):
@@ -4321,26 +4713,38 @@ func _build_rig(sk: Dictionary, role: String) -> Node3D:
 		for s in [-1.0, 1.0]:
 			_orb(hn, 0.033, Vector3(s * 0.058, 0.17, -0.13), iris)
 			_box(hn, Vector3(0.006, 0.026, 0.01), Vector3(s * 0.058, 0.17, -0.158), pupil)
+			_box(hn, Vector3(0.08, 0.024, 0.048), Vector3(s * 0.058, 0.205, -0.14), joint)
+			var ck := _cyl(hn, 0.002, 0.028, 0.12, Vector3(s * 0.14, 0.12, -0.02), tooth)
+			ck.rotation.z = -s * 1.1
 	else:
 		_box(hn, Vector3(0.115, 0.06, 0.1), Vector3(0.0, 0.05, -0.06), skin_m)
+		_box(hn, Vector3(0.06, 0.03, 0.04), Vector3(0.0, 0.03, -0.11), skin_m)
 		for s in [-1.0, 1.0]:
+			var ear := _orb(hn, 0.032, Vector3(s * 0.15, 0.15, 0.0), skin_m)
+			ear.scale = Vector3(0.5, 1.0, 0.8)
+		for side in [-1.0, 1.0]:
+			var s: float = float(side)
 			var ex: float = s * 0.055
 			_orb(hn, 0.027, Vector3(ex, 0.165, -0.132), sclera)
 			_orb(hn, 0.016, Vector3(ex, 0.165, -0.148), iris)
 			_orb(hn, 0.008, Vector3(ex, 0.165, -0.156), pupil)
+			_orb(hn, 0.0042, Vector3(ex + 0.005, 0.17, -0.159), _mat(Color(1, 1, 1), true))
 			var tag: String = "L" if s < 0.0 else "R"
-			var lid := _box(hn, Vector3(0.056, 0.013, 0.034), Vector3(ex, 0.186, -0.14), skin_m)
+			var lid := _box(hn, Vector3(0.056, 0.013, 0.034), Vector3(ex, 0.186, -0.14), lid_m)
 			lid.name = "UpperLid" + tag
-			var br := _box(hn, Vector3(0.062, 0.014, 0.024), Vector3(ex, 0.202, -0.142), _mat(tone.darkened(0.35)))
+			_box(hn, Vector3(0.05, 0.009, 0.03), Vector3(ex, 0.144, -0.14), lid_m)
+			var br := _box(hn, Vector3(0.062, 0.014, 0.024), Vector3(ex, 0.201, -0.142), brow_m)
 			br.rotation.z = -s * 0.11
 		_box(hn, Vector3(0.026, 0.048, 0.036), Vector3(0.0, 0.12, -0.15), skin_m)
+		_box(hn, Vector3(0.068, 0.011, 0.024), Vector3(0.0, 0.075, -0.14), lip_m)
 	_headgear(hn, hat, accent, iris, metal, tooth, cloth, glow)
 	var ua: float = 0.3 * hs
 	var fa: float = 0.28 * hs
-	if monster:
+	if is_monster:
 		ua *= 1.4
 		fa *= 1.4
-	for s in [-1.0, 1.0]:
+	for side in [-1.0, 1.0]:
+		var s: float = float(side)
 		var nm: String = "Left" if s < 0.0 else "Right"
 		var arm := Node3D.new()
 		arm.name = nm + "Arm"
@@ -4348,52 +4752,76 @@ func _build_rig(sk: Dictionary, role: String) -> Node3D:
 		chest.add_child(arm)
 		_caps(arm, 0.062 * w, ua + 0.1, Vector3(0.0, -ua * 0.5, 0.0), cloth)
 		_orb(arm, 0.062 * w, Vector3(0.0, -ua, 0.0), joint)
+		if not is_monster:
+			_box(arm, Vector3(0.08 * w, 0.07, 0.05), Vector3(0.0, -ua, -0.05 * w), armor)
 		var fore := Node3D.new()
 		fore.name = nm + "Forearm"
 		fore.position = Vector3(0.0, -ua, 0.0)
-		fore.rotation.x = 0.24 if monster else 0.12
+		fore.rotation.x = 0.24 if is_monster else 0.12
 		arm.add_child(fore)
-		_caps(fore, 0.054 * w, fa + 0.08, Vector3(0.0, -fa * 0.5, 0.0), joint if (guard or monster) else skin_m)
-		if guard or digger:
+		_caps(fore, 0.054 * w, fa + 0.08, Vector3(0.0, -fa * 0.5, 0.0), joint if (is_guard or is_monster) else skin_m)
+		if is_monster:
+			_box(fore, Vector3(0.014, fa * 0.85, 0.014), Vector3(0.0, -fa * 0.5, -0.055 * w), glow)
+			for i in range(2):
+				var fs2 := _cyl(fore, 0.002, 0.03, 0.14, Vector3(0.0, -fa * (0.3 + float(i) * 0.35), 0.05 * w), tooth)
+				fs2.rotation.x = 1.9
+		elif is_guard or is_digger:
 			_box(fore, Vector3(0.078 * w, 0.13, 0.078 * w), Vector3(0.0, -fa * 0.6, 0.0), armor)
 		var hand := Node3D.new()
 		hand.name = nm + "Hand"
 		hand.position = Vector3(0.0, -fa, 0.0)
 		fore.add_child(hand)
-		_caps(hand, 0.05 * w, 0.16, Vector3(0.0, -0.06, 0.0), joint if (guard or monster) else skin_m)
-		if monster:
+		_caps(hand, 0.05 * w, 0.16, Vector3(0.0, -0.06, 0.0), joint if (is_guard or is_monster) else skin_m)
+		if is_monster:
 			for i in range(4):
 				var cw := _cyl(hand, 0.002, 0.014, 0.18, Vector3((float(i) - 1.5) * 0.028, -0.17, -0.02), tooth)
 				cw.rotation.x = 0.42
 		else:
 			for i in range(3):
-				var fg := _caps(hand, 0.011, 0.075, Vector3((float(i) - 1.0) * 0.026, -0.14, -0.01), joint if guard else skin_m)
+				var fg := _caps(hand, 0.011, 0.075, Vector3((float(i) - 1.0) * 0.026, -0.14, -0.01), joint if is_guard else skin_m)
 				fg.rotation.x = 0.25
-	var th: float = 0.42 * hs
-	var sh: float = 0.42 * hs
-	for s in [-1.0, 1.0]:
+			var th := _caps(hand, 0.012, 0.06, Vector3(s * 0.04, -0.10, -0.02), joint if is_guard else skin_m)
+			th.rotation.z = s * 0.7
+			if is_roofer:
+				_box(hand, Vector3(0.062, 0.05, 0.062), Vector3(0.0, -0.03, 0.0), acc)
+	var th_l: float = 0.42 * hs
+	var sh_l: float = 0.42 * hs
+	for side in [-1.0, 1.0]:
+		var s: float = float(side)
 		var nm2: String = "Left" if s < 0.0 else "Right"
 		var leg := Node3D.new()
 		leg.name = nm2 + "Leg"
 		leg.position = Vector3(s * 0.118 * w, -0.06, 0.0)
 		pelvis.add_child(leg)
-		_caps(leg, 0.077 * w, th + 0.1, Vector3(0.0, -th * 0.5, 0.0), cloth)
-		_orb(leg, 0.072 * w, Vector3(0.0, -th, 0.0), joint)
-		if not monster:
-			_box(leg, Vector3(0.095 * w, 0.1, 0.045), Vector3(0.0, -th, -0.062 * w), armor)
+		_caps(leg, 0.077 * w, th_l + 0.1, Vector3(0.0, -th_l * 0.5, 0.0), cloth)
+		_orb(leg, 0.072 * w, Vector3(0.0, -th_l, 0.0), joint)
+		if not is_monster:
+			_box(leg, Vector3(0.095 * w, 0.1, 0.045), Vector3(0.0, -th_l, -0.062 * w), armor)
+			_box(leg, Vector3(0.16 * w, 0.035, 0.16 * w), Vector3(0.0, -th_l * 0.35, 0.0), acc)
+		else:
+			var ks := _cyl(leg, 0.002, 0.035, 0.16, Vector3(0.0, -th_l, -0.07 * w), tooth)
+			ks.rotation.x = -1.4
 		var shin := Node3D.new()
 		shin.name = nm2 + "Shin"
-		shin.position = Vector3(0.0, -th, 0.0)
+		shin.position = Vector3(0.0, -th_l, 0.0)
 		leg.add_child(shin)
-		_caps(shin, 0.062 * w, sh + 0.08, Vector3(0.0, -sh * 0.5, 0.0), cloth if (guard or monster) else skin_m)
-		if guard or digger:
-			_box(shin, Vector3(0.085 * w, sh * 0.72, 0.035), Vector3(0.0, -sh * 0.5, -0.062 * w), armor)
+		_caps(shin, 0.062 * w, sh_l + 0.08, Vector3(0.0, -sh_l * 0.5, 0.0), cloth if (is_guard or is_monster) else skin_m)
+		if is_guard or is_digger:
+			_box(shin, Vector3(0.085 * w, sh_l * 0.72, 0.035), Vector3(0.0, -sh_l * 0.5, -0.062 * w), armor)
 		var foot := Node3D.new()
 		foot.name = nm2 + "Foot"
-		foot.position = Vector3(0.0, -sh, 0.0)
+		foot.position = Vector3(0.0, -sh_l, 0.0)
 		shin.add_child(foot)
 		_box(foot, Vector3(0.125 * w, 0.075, 0.26), Vector3(0.0, -0.04, -0.05), joint)
-		_box(foot, Vector3(0.135 * w, 0.032, 0.27), Vector3(0.0, -0.085, -0.05), rubber if not monster else joint)
+		_box(foot, Vector3(0.135 * w, 0.032, 0.27), Vector3(0.0, -0.085, -0.05), rubber if not is_monster else joint)
+		if not is_monster:
+			_box(foot, Vector3(0.13 * w, 0.06, 0.14), Vector3(0.0, 0.04, 0.02), armor)
+			for i in range(2):
+				_box(foot, Vector3(0.09 * w, 0.012, 0.016), Vector3(0.0, 0.005, -0.04 - float(i) * 0.05), acc)
+		else:
+			for i in range(3):
+				var tc := _cyl(foot, 0.002, 0.014, 0.1, Vector3((float(i) - 1.0) * 0.05, -0.06, -0.1 - float(i) * 0.05), tooth)
+				tc.rotation.x = 1.35
 	return root
 
 func _headgear(hn: Node3D, hat: String, accent: Color, iris: StandardMaterial3D, metal: StandardMaterial3D, tooth: StandardMaterial3D, cloth: StandardMaterial3D, glow: StandardMaterial3D) -> void:
@@ -4402,32 +4830,51 @@ func _headgear(hn: Node3D, hat: String, accent: Color, iris: StandardMaterial3D,
 		var d := _orb(hn, 0.156, Vector3(0.0, 0.235, 0.04), hm)
 		d.scale = Vector3(1.0, 0.66, 0.86)
 		_box(hn, Vector3(0.21, 0.022, 0.09), Vector3(0.0, 0.2, -0.12), hm)
+		_box(hn, Vector3(0.30, 0.018, 0.02), Vector3(0.0, 0.13, -0.02), cloth)
+		_box(hn, Vector3(0.07, 0.045, 0.045), Vector3(0.0, 0.245, -0.09), metal)
 		_box(hn, Vector3(0.05, 0.032, 0.02), Vector3(0.0, 0.245, -0.115), _mat(Color(1.0, 0.94, 0.68), true))
 		for s in [-1.0, 1.0]:
 			var g := _torus(hn, 0.021, 0.037, Vector3(s * 0.055, 0.212, -0.128), metal)
 			g.rotation.x = 1.35
+			_orb(hn, 0.021, Vector3(s * 0.055, 0.212, -0.133), iris)
+		_box(hn, Vector3(0.31, 0.02, 0.02), Vector3(0.0, 0.212, 0.02), cloth)
 	elif hat == "guard":
 		var gm := _tex_mat(accent, "metal", 0.3, 0.75)
 		var d2 := _orb(hn, 0.162, Vector3(0.0, 0.24, 0.03), gm)
 		d2.scale = Vector3(1.0, 0.76, 0.92)
 		_box(hn, Vector3(0.21, 0.032, 0.022), Vector3(0.0, 0.19, -0.146), glow)
+		_box(hn, Vector3(0.23, 0.055, 0.02), Vector3(0.0, 0.19, -0.14), gm)
 		_box(hn, Vector3(0.15, 0.055, 0.07), Vector3(0.0, 0.05, -0.11), gm)
 		_box(hn, Vector3(0.03, 0.04, 0.24), Vector3(0.0, 0.31, 0.02), metal)
+		_box(hn, Vector3(0.06, 0.04, 0.04), Vector3(0.0, 0.262, -0.1), _mat(Color(1.0, 0.92, 0.55), true))
+		for s in [-1.0, 1.0]:
+			_box(hn, Vector3(0.04, 0.07, 0.06), Vector3(s * 0.16, 0.16, 0.0), cloth)
 	elif hat == "helmet":
 		var dm := _tex_mat(accent, "metal", 0.4, 0.45)
 		var d3 := _orb(hn, 0.16, Vector3(0.0, 0.236, 0.04), dm)
 		d3.scale = Vector3(1.0, 0.72, 0.9)
 		_box(hn, Vector3(0.035, 0.035, 0.26), Vector3(0.0, 0.3, 0.02), dm)
+		_box(hn, Vector3(0.3, 0.022, 0.1), Vector3(0.0, 0.2, -0.11), dm)
 		_box(hn, Vector3(0.06, 0.04, 0.04), Vector3(0.0, 0.248, -0.095), _mat(Color(1.0, 0.95, 0.7), true))
 		_box(hn, Vector3(0.115, 0.075, 0.06), Vector3(0.0, 0.07, -0.13), cloth)
 		for s in [-1.0, 1.0]:
 			var f := _cyl(hn, 0.028, 0.028, 0.035, Vector3(s * 0.065, 0.07, -0.155), metal)
 			f.rotation.x = 1.57
+		var hose := _caps(hn, 0.018, 0.34, Vector3(0.09, -0.06, -0.02), cloth)
+		hose.rotation = Vector3(0.5, 0.0, -0.5)
 	elif hat == "ushanka":
 		var fur := _tex_mat(Color(0.7, 0.74, 0.8), "cloth", 0.94, 0.0)
 		_box(hn, Vector3(0.31, 0.12, 0.27), Vector3(0.0, 0.285, 0.03), fur)
+		_box(hn, Vector3(0.28, 0.07, 0.06), Vector3(0.0, 0.26, -0.12), fur)
 		for s in [-1.0, 1.0]:
 			_box(hn, Vector3(0.055, 0.14, 0.11), Vector3(s * 0.165, 0.15, 0.02), fur)
+		_box(hn, Vector3(0.05, 0.05, 0.02), Vector3(0.0, 0.26, -0.15), glow)
+	elif hat == "crown":
+		var cm := _mat(Color(1.0, 0.2, 0.3), true)
+		_box(hn, Vector3(0.25, 0.05, 0.25), Vector3(0.0, 0.31, 0.0), cm)
+		for px in [-0.09, 0.0, 0.09]:
+			_cyl(hn, 0.002, 0.022, 0.1, Vector3(px, 0.37, -0.1), cm)
+		_orb(hn, 0.025, Vector3(0.0, 0.33, -0.13), glow)
 	elif hat == "horns":
 		var hm2 := _tex_mat(Color(0.2, 0.18, 0.22), "chitin", 0.38, 0.3)
 		for s in [-1.0, 1.0]:
@@ -4435,10 +4882,14 @@ func _headgear(hn: Node3D, hat: String, accent: Color, iris: StandardMaterial3D,
 			h1.rotation.z = -s * 0.42
 			var h2 := _cyl(hn, 0.002, 0.032, 0.22, Vector3(s * 0.21, 0.47, -0.02), hm2)
 			h2.rotation.z = -s * 0.85
+			var h3 := _cyl(hn, 0.002, 0.026, 0.14, Vector3(s * 0.09, 0.28, 0.1), hm2)
+			h3.rotation.z = -s * 0.3
 	elif hat == "teeth":
 		for s in [-1.0, 1.0]:
 			var f2 := _cyl(hn, 0.002, 0.022, 0.09, Vector3(s * 0.078, 0.055, -0.15), tooth)
 			f2.rotation.x = PI
+			var f3 := _cyl(hn, 0.002, 0.014, 0.06, Vector3(s * 0.045, 0.06, -0.155), tooth)
+			f3.rotation.x = PI
 
 func _anim_rig(rig: Node3D, t: float, spd: float, chasing: bool, monster: bool, pose: String, delta: float) -> void:
 	if rig == null or not is_instance_valid(rig):
@@ -4518,6 +4969,7 @@ func _anim_rig(rig: Node3D, t: float, spd: float, chasing: bool, monster: bool, 
 			var tn := pelvis.get_node_or_null("Tail%d" % i) as Node3D
 			if tn != null:
 				tn.rotation.y = lerp_angle(tn.rotation.y, sin(t * 2.4 + float(i) * 0.7) * (0.25 + 0.18 * swing), k)
+				tn.rotation.x = lerp_angle(tn.rotation.x, sin(t * 1.8 + float(i)) * 0.1, k)
 	for side in ["Left", "Right"]:
 		var sgn: float = 1.0
 		if side == "Right":
@@ -4527,8 +4979,7 @@ func _anim_rig(rig: Node3D, t: float, spd: float, chasing: bool, monster: bool, 
 			leg.rotation.x = lerp_angle(leg.rotation.x, sin(ph) * swing * sgn, k)
 			var shin := leg.get_node_or_null(side + "Shin") as Node3D
 			if shin != null:
-				var kv: float = maxf(0.0, -cos(ph) * sgn) * 0.72 * swing
-				shin.rotation.x = lerp_angle(shin.rotation.x, kv, k)
+				shin.rotation.x = lerp_angle(shin.rotation.x, maxf(0.0, -cos(ph) * sgn) * 0.72 * swing, k)
 		if chest == null:
 			continue
 		var arm := chest.get_node_or_null(side + "Arm") as Node3D
