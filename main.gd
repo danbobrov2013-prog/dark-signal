@@ -1,10 +1,10 @@
 extends Node3D
 # ============================================================================
-#  DARK SIGNAL — 3D survival horror (Godot 4.x), версия 1.6
+#  DARK SIGNAL — 3D survival horror (Godot 4.x), версия 1.7
 #  Единый файл: меню/магазин/прокачка, генерация карты + AStarGrid2D,
 #  ИИ (патруль/подозрение/погоня/поиск/EMP), шарнирные 3D-риги,
 #  инвентарь/HUD/сенсор, ENet-онлайн, сохранения user://save.cfg,
-#  полноценные кат-сцены победы и поражения (GameState.CUTSCENE).
+#  кинематографичные кат-сцены победы и поражения (GameState.CUTSCENE).
 # ============================================================================
 
 enum GameState { INTRO, MENU, PLAYING, PAUSED, INVENTORY, CUTSCENE, WON, LOST }
@@ -15,7 +15,7 @@ enum Rarity { COMMON, RARE, EPIC, LEGENDARY, DEVELOPER }
 const TILE_SIZE: float = 4.0
 const MAP_SIZE: int = 15
 const SAVE_PATH: String = "user://save.cfg"
-const GAME_VERSION: String = "1.6"
+const GAME_VERSION: String = "1.7"
 const STUDIO_NAME: String = "DARK SIGNAL STUDIO"
 const DEFAULT_PORT: int = 24567
 const FUSE_TARGET: int = 3
@@ -72,8 +72,8 @@ const RARITY_COLORS: Dictionary = {
 const NEWS_ITEMS: Array[Dictionary] = [
 	{
 		"date": "29.11.2026",
-		"title": "Обновление 1.6: кат-сцены, единая сетка карты, ENet-онлайн и монстр 10X",
-		"body": "Полноценные кат-сцены победы/поражения с рычагом шлюза и трекингом камеры, единая сетка grid + AStarGrid2D без рассинхрона визуала и коллизий, гарантированная проходимость, живой ENet-онлайн с силуэтом союзника, инвентарь, магазин и прогрессия."
+		"title": "Обновление 1.7: кинематографичные кат-сцены и полностью новые модели",
+		"body": "Кат-сцены победы (16 с) и поражения (12 с): леттербокс, искры, пыль в лучах, свет из шлюза, титры и многокамерная хореография. Модели руфера, диггера, охранника, игрока и монстра пересобраны: капсульные конечности, слои снаряжения, кожа с подповерхностным рассеиванием, монстр с челюстью, хвостом и шипами."
 	},
 	{
 		"date": "25.11.2026",
@@ -88,7 +88,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.RARE,
 		"price": 0,
-		"desc": "Высотный руфер-диггер с детальной мимикой глаз и налобным светом.",
+		"desc": "Высотный руфер-диггер: обвязка, карабин, очки и налобный свет.",
 		"skin_tone": Color(0.78, 0.58, 0.45),
 		"body_color": Color(0.18, 0.25, 0.33),
 		"accent_color": Color(0.92, 0.48, 0.12),
@@ -101,7 +101,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.COMMON,
 		"price": 90,
-		"desc": "Штормовой комплект диггера.",
+		"desc": "Штормовой комплект диггера с респиратором и баллоном.",
 		"skin_tone": Color(0.74, 0.54, 0.42),
 		"body_color": Color(0.24, 0.29, 0.25),
 		"accent_color": Color(0.76, 0.54, 0.16),
@@ -128,7 +128,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "character",
 		"rarity": Rarity.LEGENDARY,
 		"price": 450,
-		"desc": "Тактический комплект с визором и усиленной бронёй.",
+		"desc": "Тактический комплект с горящим визором и бронёй.",
 		"skin_tone": Color(0.71, 0.52, 0.40),
 		"body_color": Color(0.14, 0.17, 0.22),
 		"accent_color": Color(0.96, 0.70, 0.14),
@@ -154,7 +154,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "guard",
 		"rarity": Rarity.RARE,
 		"price": 0,
-		"desc": "Патруль охраны с маячком тревоги.",
+		"desc": "Патруль охраны: шлем со щелью-визором, рация, маячок тревоги.",
 		"skin_tone": Color(0.74, 0.55, 0.42),
 		"body_color": Color(0.15, 0.20, 0.28),
 		"accent_color": Color(0.88, 0.66, 0.14),
@@ -167,7 +167,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "monster",
 		"rarity": Rarity.COMMON,
 		"price": 0,
-		"desc": "Усиленный хищник с когтями, позвоночником, клыками и светящимся ядром.",
+		"desc": "Хищник с челюстью, когтями, хвостом, шипами и светящимся ядром.",
 		"skin_tone": Color(0.18, 0.10, 0.13),
 		"body_color": Color(0.18, 0.10, 0.13),
 		"accent_color": Color(0.88, 0.12, 0.18),
@@ -180,7 +180,7 @@ const SKINS: Array[Dictionary] = [
 		"category": "monster",
 		"rarity": Rarity.EPIC,
 		"price": 300,
-		"desc": "Рогатый ночной хищник с ледяным ядром и когтями.",
+		"desc": "Рогатый ночной хищник с ледяным ядром.",
 		"skin_tone": Color(0.26, 0.48, 0.66),
 		"body_color": Color(0.26, 0.48, 0.66),
 		"accent_color": Color(0.55, 0.92, 1.0),
@@ -208,7 +208,7 @@ const ENEMY_SKINS: Dictionary = {
 		"category": "enemy",
 		"rarity": Rarity.EPIC,
 		"price": 0,
-		"desc": "Высотный охотник с живыми глазами: замирает от луча и прыгает.",
+		"desc": "Высотный охотник: замирает от луча и прыгает.",
 		"skin_tone": Color(0.68, 0.52, 0.44),
 		"body_color": Color(0.13, 0.15, 0.19),
 		"accent_color": Color(0.86, 0.34, 0.08),
@@ -497,6 +497,18 @@ var cutscene_cam: Camera3D = null
 var cutscene_lamp_mat: StandardMaterial3D = null
 var cutscene_alarm_light: OmniLight3D = null
 var cutscene_monster: Node3D = null
+var cutscene_env: Environment = null
+var cutscene_key_light: DirectionalLight3D = null
+var cutscene_door_light: SpotLight3D = null
+var cutscene_rim_light: OmniLight3D = null
+var cutscene_holo: MeshInstance3D = null
+var cutscene_screen_mat: StandardMaterial3D = null
+var cutscene_sparks: Array[Dictionary] = []
+var cutscene_motes: Array[Node3D] = []
+var cutscene_bar_top: ColorRect = null
+var cutscene_bar_bottom: ColorRect = null
+var cutscene_title: Label = null
+var cutscene_sparks_done: bool = false
 var intro_timer: float = 0.0
 var move_axis: Vector2 = Vector2.ZERO
 var sprint_pressed: bool = false
@@ -973,7 +985,7 @@ func _toggle_sprint_button() -> void:
 		action_sprint.text = "СПРИНТ: ВКЛ" if sprint_pressed else "СПРИНТ [SHIFT]"
 
 # ============================================================================
-#  ПРИВЕТСТВИЕ И КАТ-СЦЕНЫ С ДЕЙСТВИЕМ (ПОБЕДА / ПОРАЖЕНИЕ)
+#  ПРИВЕТСТВИЕ И КИНЕМАТОГРАФИЧНЫЕ КАТ-СЦЕНЫ (ПОБЕДА 16с / ПОРАЖЕНИЕ 12с)
 # ============================================================================
 func _start_intro() -> void:
 	state = GameState.INTRO
@@ -1006,133 +1018,209 @@ func _finish_intro() -> void:
 func _build_cutscene_scene(won: bool) -> void:
 	if cutscene_world != null and is_instance_valid(cutscene_world):
 		cutscene_world.queue_free()
+	cutscene_sparks.clear()
+	cutscene_motes.clear()
+	cutscene_sparks_done = false
 	cutscene_world = Node3D.new()
 	cutscene_world.name = "CutsceneWorld"
 	add_child(cutscene_world)
 	var env_node := WorldEnvironment.new()
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.05, 0.10, 0.08) if won else Color(0.10, 0.03, 0.04)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.60, 0.80, 0.68) if won else Color(0.62, 0.30, 0.32)
-	env.ambient_light_energy = 1.1
 	env.fog_enabled = true
-	env.fog_light_color = Color(0.10, 0.16, 0.13) if won else Color(0.16, 0.05, 0.06)
-	env.fog_density = 0.028
+	env.glow_enabled = true
+	env.glow_intensity = 0.9
+	env.glow_bloom = 0.25
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	if won:
+		env.background_color = Color(0.10, 0.16, 0.13)
+		env.ambient_light_color = Color(0.85, 0.95, 0.82)
+		env.ambient_light_energy = 1.7
+		env.fog_light_color = Color(0.35, 0.55, 0.42)
+		env.fog_density = 0.016
+	else:
+		env.background_color = Color(0.13, 0.04, 0.05)
+		env.ambient_light_color = Color(0.85, 0.42, 0.42)
+		env.ambient_light_energy = 1.05
+		env.fog_light_color = Color(0.30, 0.07, 0.08)
+		env.fog_density = 0.024
 	env_node.environment = env
+	cutscene_env = env
 	cutscene_world.add_child(env_node)
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-36.0, 28.0, 0.0)
-	light.light_energy = 1.6 if won else 0.9
-	light.light_color = Color(0.85, 0.95, 0.88) if won else Color(0.95, 0.55, 0.5)
-	light.shadow_enabled = false
-	cutscene_world.add_child(light)
+	cutscene_key_light = DirectionalLight3D.new()
+	cutscene_key_light.rotation_degrees = Vector3(-42.0, 32.0, 0.0)
+	cutscene_key_light.light_energy = 3.0 if won else 1.4
+	cutscene_key_light.light_color = Color(1.0, 0.97, 0.88) if won else Color(1.0, 0.62, 0.55)
+	cutscene_key_light.shadow_enabled = true
+	cutscene_world.add_child(cutscene_key_light)
+	cutscene_rim_light = OmniLight3D.new()
+	cutscene_rim_light.position = Vector3(-2.6, 2.2, 1.8)
+	cutscene_rim_light.light_color = Color(0.35, 0.75, 1.0) if won else Color(1.0, 0.15, 0.2)
+	cutscene_rim_light.light_energy = 2.6
+	cutscene_rim_light.omni_range = 10.0
+	cutscene_world.add_child(cutscene_rim_light)
 	var floor_mi := MeshInstance3D.new()
 	var floor_box := BoxMesh.new()
-	floor_box.size = Vector3(16.0, 0.4, 16.0)
+	floor_box.size = Vector3(18.0, 0.4, 18.0)
 	floor_mi.mesh = floor_box
 	floor_mi.position = Vector3(0.0, -0.2, -1.0)
-	floor_mi.material_override = _mat_hd(Color(0.22, 0.25, 0.30), "metal_plate", 0.6, 0.35)
+	floor_mi.material_override = _mat_hd(Color(0.30, 0.34, 0.40), "metal_plate", 0.28, 0.65)
 	cutscene_world.add_child(floor_mi)
-	var frame_mat := _mat_hd(Color(0.30, 0.36, 0.44), "metal_plate", 0.5, 0.5, Color(0.95, 0.66, 0.22))
+	var wall_mat := _mat_hd(Color(0.36, 0.42, 0.52), "metal_plate", 0.45, 0.5, Color(0.95, 0.66, 0.22))
+	for s in [-1.0, 1.0]:
+		var wall := MeshInstance3D.new()
+		var w_box := BoxMesh.new()
+		w_box.size = Vector3(0.5, 4.6, 14.0)
+		wall.mesh = w_box
+		wall.position = Vector3(float(s) * 5.4, 2.3, -1.0)
+		wall.material_override = wall_mat
+		cutscene_world.add_child(wall)
+		for k in range(5):
+			var strip := MeshInstance3D.new()
+			var s_box := BoxMesh.new()
+			s_box.size = Vector3(0.08, 0.10, 1.6)
+			strip.mesh = s_box
+			strip.position = Vector3(float(s) * 5.12, 2.6, -5.0 + float(k) * 2.4)
+			strip.material_override = _material(Color(0.35, 0.9, 0.75) if won else Color(1.0, 0.25, 0.25), true)
+			cutscene_world.add_child(strip)
+	var frame_mat := _mat_hd(Color(0.42, 0.48, 0.58), "metal_plate", 0.35, 0.7, Color(0.98, 0.72, 0.2))
 	for s in [-1.0, 1.0]:
 		var pillar := MeshInstance3D.new()
 		var p_box := BoxMesh.new()
-		p_box.size = Vector3(0.5, 3.6, 0.6)
+		p_box.size = Vector3(0.6, 4.0, 0.7)
 		pillar.mesh = p_box
-		pillar.position = Vector3(float(s) * 1.55, 1.8, -4.6)
+		pillar.position = Vector3(float(s) * 1.65, 2.0, -4.6)
 		pillar.material_override = frame_mat
 		cutscene_world.add_child(pillar)
 	var lintel := MeshInstance3D.new()
 	var l_box := BoxMesh.new()
-	l_box.size = Vector3(3.6, 0.5, 0.6)
+	l_box.size = Vector3(3.9, 0.6, 0.7)
 	lintel.mesh = l_box
-	lintel.position = Vector3(0.0, 3.85, -4.6)
+	lintel.position = Vector3(0.0, 4.2, -4.6)
 	lintel.material_override = frame_mat
 	cutscene_world.add_child(lintel)
 	cutscene_door = MeshInstance3D.new()
 	var d_box := BoxMesh.new()
-	d_box.size = Vector3(2.6, 3.4, 0.22)
+	d_box.size = Vector3(2.7, 3.8, 0.24)
 	cutscene_door.mesh = d_box
-	cutscene_door.position = Vector3(0.0, 1.7, -4.6)
-	cutscene_door.material_override = _mat_hd(Color(0.42, 0.48, 0.56), "metal_plate", 0.42, 0.62, Color(0.98, 0.72, 0.2))
+	cutscene_door.position = Vector3(0.0, 1.9, -4.6)
+	cutscene_door.material_override = _mat_hd(Color(0.50, 0.56, 0.66), "metal_plate", 0.30, 0.75, Color(0.98, 0.72, 0.2))
 	cutscene_world.add_child(cutscene_door)
+	cutscene_door_light = SpotLight3D.new()
+	cutscene_door_light.position = Vector3(0.0, 2.4, -6.4)
+	cutscene_door_light.rotation_degrees = Vector3(-8.0, 0.0, 0.0)
+	cutscene_door_light.light_color = Color(0.85, 1.0, 0.85) if won else Color(1.0, 0.2, 0.2)
+	cutscene_door_light.light_energy = 0.0 if won else 2.0
+	cutscene_door_light.spot_range = 16.0
+	cutscene_door_light.spot_angle = 62.0
+	cutscene_door_light.shadow_enabled = false
+	cutscene_world.add_child(cutscene_door_light)
 	var beyond := OmniLight3D.new()
-	beyond.position = Vector3(0.0, 2.0, -5.6)
-	beyond.light_color = Color(0.65, 1.0, 0.75) if won else Color(0.9, 0.2, 0.2)
-	beyond.light_energy = 3.2
-	beyond.omni_range = 9.0
-	beyond.shadow_enabled = false
+	beyond.position = Vector3(0.0, 2.2, -6.0)
+	beyond.light_color = Color(0.75, 1.0, 0.8) if won else Color(0.9, 0.15, 0.15)
+	beyond.light_energy = 4.5 if won else 1.6
+	beyond.omni_range = 10.0
 	cutscene_world.add_child(beyond)
 	cutscene_prop = Node3D.new()
 	cutscene_prop.position = Vector3(0.0, 0.0, -1.6)
 	cutscene_world.add_child(cutscene_prop)
 	var console_mi := MeshInstance3D.new()
 	var c_box := BoxMesh.new()
-	c_box.size = Vector3(1.5, 1.2, 0.9)
+	c_box.size = Vector3(1.6, 1.25, 0.95)
 	console_mi.mesh = c_box
-	console_mi.position = Vector3(0.0, 0.6, 0.0)
-	console_mi.material_override = _mat_hd(Color(0.28, 0.34, 0.42), "metal_plate", 0.45, 0.6)
+	console_mi.position = Vector3(0.0, 0.62, 0.0)
+	console_mi.material_override = _mat_hd(Color(0.32, 0.38, 0.48), "metal_plate", 0.35, 0.7)
 	cutscene_prop.add_child(console_mi)
+	cutscene_screen_mat = _material(Color(0.95, 0.55, 0.2) if won else Color(0.95, 0.2, 0.25), true)
+	var screen := MeshInstance3D.new()
+	var sc_box := BoxMesh.new()
+	sc_box.size = Vector3(0.7, 0.4, 0.05)
+	screen.mesh = sc_box
+	screen.position = Vector3(-0.25, 0.95, -0.5)
+	screen.rotation_degrees = Vector3(-14.0, 0.0, 0.0)
+	screen.material_override = cutscene_screen_mat
+	cutscene_prop.add_child(screen)
+	cutscene_holo = MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.28
+	torus.outer_radius = 0.36
+	cutscene_holo.mesh = torus
+	cutscene_holo.position = Vector3(0.0, 1.75, 0.0)
+	cutscene_holo.material_override = _material(Color(0.3, 0.95, 0.8) if won else Color(1.0, 0.3, 0.3), true)
+	cutscene_prop.add_child(cutscene_holo)
 	cutscene_lever = Node3D.new()
 	cutscene_lever.name = "Lever"
-	cutscene_lever.position = Vector3(0.45, 1.22, 0.0)
+	cutscene_lever.position = Vector3(0.5, 1.26, 0.0)
 	cutscene_prop.add_child(cutscene_lever)
 	var lever_handle := MeshInstance3D.new()
-	var h_box := BoxMesh.new()
-	h_box.size = Vector3(0.1, 0.62, 0.1)
-	lever_handle.mesh = h_box
+	var h_caps := CapsuleMesh.new()
+	h_caps.radius = 0.05
+	h_caps.height = 0.62
+	lever_handle.mesh = h_caps
 	lever_handle.position = Vector3(0.0, 0.31, 0.0)
-	lever_handle.material_override = _mat_hd(Color(0.62, 0.66, 0.72), "metal_plate", 0.3, 0.8)
+	lever_handle.material_override = _mat_hd(Color(0.70, 0.74, 0.80), "metal_plate", 0.25, 0.9)
 	cutscene_lever.add_child(lever_handle)
 	var knob := MeshInstance3D.new()
 	var k_sph := SphereMesh.new()
-	k_sph.radius = 0.09
-	k_sph.height = 0.18
+	k_sph.radius = 0.10
+	k_sph.height = 0.20
 	knob.mesh = k_sph
 	knob.position = Vector3(0.0, 0.64, 0.0)
-	knob.material_override = _material(Color(0.95, 0.3, 0.25), true)
+	knob.material_override = _material(Color(0.98, 0.3, 0.25), true)
 	cutscene_lever.add_child(knob)
-	cutscene_lamp_mat = _material(Color(0.95, 0.55, 0.2) if won else Color(0.95, 0.22, 0.25), true)
+	cutscene_lamp_mat = _material(Color(0.98, 0.6, 0.2) if won else Color(0.98, 0.22, 0.25), true)
 	var lamp := MeshInstance3D.new()
 	var lamp_sph := SphereMesh.new()
-	lamp_sph.radius = 0.11
-	lamp_sph.height = 0.22
+	lamp_sph.radius = 0.12
+	lamp_sph.height = 0.24
 	lamp.mesh = lamp_sph
-	lamp.position = Vector3(-0.45, 1.32, 0.0)
+	lamp.position = Vector3(-0.62, 1.36, 0.0)
 	lamp.material_override = cutscene_lamp_mat
 	cutscene_prop.add_child(lamp)
 	var console_light := OmniLight3D.new()
-	console_light.position = Vector3(0.0, 1.9, 0.6)
-	console_light.light_color = Color(0.9, 0.9, 1.0)
-	console_light.light_energy = 1.6
-	console_light.omni_range = 5.5
-	console_light.shadow_enabled = false
+	console_light.position = Vector3(0.0, 2.0, 0.7)
+	console_light.light_color = Color(0.95, 0.95, 1.0)
+	console_light.light_energy = 2.4
+	console_light.omni_range = 6.5
 	cutscene_prop.add_child(console_light)
 	var actor_skin: Dictionary = _get_skin_by_id(selected_char_skin)
 	cutscene_actor = _build_humanoid_rig(actor_skin, "character", "tall")
-	cutscene_actor.position = Vector3(-2.3, 0.0, 1.7) if won else Vector3(-0.4, 0.0, 0.6)
+	cutscene_actor.position = Vector3(-2.4, 0.0, 1.9) if won else Vector3(-0.4, 0.0, 0.6)
 	cutscene_actor.rotation.y = deg_to_rad(160.0) if won else deg_to_rad(20.0)
 	cutscene_world.add_child(cutscene_actor)
 	cutscene_monster = null
 	cutscene_alarm_light = null
 	if not won:
 		cutscene_monster = _build_humanoid_rig(_get_skin_by_id(selected_monster_skin), "monster", "tall")
-		cutscene_monster.position = Vector3(2.8, 0.0, -3.6)
+		cutscene_monster.position = Vector3(3.2, 0.0, -4.2)
 		cutscene_monster.rotation.y = deg_to_rad(-140.0)
 		cutscene_world.add_child(cutscene_monster)
 		cutscene_alarm_light = OmniLight3D.new()
-		cutscene_alarm_light.position = Vector3(0.0, 3.2, 0.0)
+		cutscene_alarm_light.position = Vector3(0.0, 3.4, 0.0)
 		cutscene_alarm_light.light_color = Color(1.0, 0.12, 0.14)
-		cutscene_alarm_light.light_energy = 3.0
-		cutscene_alarm_light.omni_range = 12.0
-		cutscene_alarm_light.shadow_enabled = false
+		cutscene_alarm_light.light_energy = 4.0
+		cutscene_alarm_light.omni_range = 14.0
 		cutscene_world.add_child(cutscene_alarm_light)
+	else:
+		for i in range(26):
+			var mote := MeshInstance3D.new()
+			var m_sph := SphereMesh.new()
+			m_sph.radius = 0.02
+			m_sph.height = 0.04
+			mote.mesh = m_sph
+			mote.material_override = _material(Color(1.0, 0.95, 0.7), true)
+			var base := Vector3(rng.randf_range(-4.0, 4.0), rng.randf_range(0.4, 3.4), rng.randf_range(-5.0, 3.0))
+			mote.position = base
+			mote.set_meta("base", base)
+			mote.set_meta("ph", rng.randf() * TAU)
+			cutscene_world.add_child(mote)
+			cutscene_motes.append(mote)
 	cutscene_cam = Camera3D.new()
-	cutscene_cam.position = Vector3(2.6, 1.9, 3.8) if won else Vector3(1.9, 1.6, 3.2)
-	cutscene_cam.fov = 46.0
+	cutscene_cam.position = Vector3(3.4, 2.2, 4.6) if won else Vector3(2.2, 1.7, 3.6)
+	cutscene_cam.fov = 42.0
 	cutscene_world.add_child(cutscene_cam)
-	cutscene_cam.look_at(Vector3(-0.4, 1.1, -1.2), Vector3.UP)
+	cutscene_cam.look_at(Vector3(-0.4, 1.2, -1.2), Vector3.UP)
 
 func _begin_cutscene(won: bool) -> void:
 	state = GameState.CUTSCENE
@@ -1155,7 +1243,39 @@ func _begin_cutscene(won: bool) -> void:
 	_layout_overlay_panels()
 	if cutscene_panel != null:
 		cutscene_panel.visible = true
-	_set_cutscene_subtitle("Оперативник выходит к пульту шлюза…" if won else "Тревога. Сигнал тонет в помехах…")
+		cutscene_panel.position.y = viewport_size.y - cutscene_panel.size.y - 96.0
+	if cutscene_bar_top == null:
+		cutscene_bar_top = ColorRect.new()
+		cutscene_bar_top.color = Color(0, 0, 0, 1)
+		cutscene_bar_top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cutscene_bar_top.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		hud_root.add_child(cutscene_bar_top)
+	if cutscene_bar_bottom == null:
+		cutscene_bar_bottom = ColorRect.new()
+		cutscene_bar_bottom.color = Color(0, 0, 0, 1)
+		cutscene_bar_bottom.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cutscene_bar_bottom.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		hud_root.add_child(cutscene_bar_bottom)
+	cutscene_bar_top.visible = true
+	cutscene_bar_bottom.visible = true
+	cutscene_bar_top.size = Vector2(viewport_size.x, 0.0)
+	cutscene_bar_bottom.size = Vector2(viewport_size.x, 0.0)
+	cutscene_bar_bottom.position = Vector2(0, 0)
+	var bar_tw := create_tween()
+	bar_tw.set_parallel(true)
+	bar_tw.tween_property(cutscene_bar_top, "size:y", 72.0, 0.9)
+	bar_tw.tween_property(cutscene_bar_bottom, "size:y", 72.0, 0.9)
+	bar_tw.tween_property(cutscene_bar_bottom, "position:y", -72.0, 0.9)
+	if cutscene_title == null:
+		cutscene_title = Label.new()
+		cutscene_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cutscene_title.add_theme_font_size_override("font_size", 46)
+		cutscene_title.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cutscene_title.set_anchors_preset(Control.PRESET_CENTER_TOP)
+		hud_root.add_child(cutscene_title)
+	cutscene_title.visible = false
+	cutscene_title.modulate = Color(1, 1, 1, 0)
+	_set_cutscene_subtitle("Сектор обесточен. Оперативник выходит к пульту шлюза…" if won else "Тревога. Сигнал тонет в помехах…")
 
 func _set_cutscene_subtitle(text: String) -> void:
 	if cutscene_panel == null:
@@ -1164,115 +1284,255 @@ func _set_cutscene_subtitle(text: String) -> void:
 	if lbl != null:
 		lbl.text = text
 
+func _cs_set_title(text: String, col: Color) -> void:
+	if cutscene_title == null:
+		return
+	cutscene_title.text = text
+	cutscene_title.add_theme_color_override("font_color", col)
+	cutscene_title.size = Vector2(820, 80)
+	cutscene_title.position = Vector2(-410, viewport_size.y * 0.30)
+	cutscene_title.visible = true
+	var tw := cutscene_title.create_tween()
+	tw.tween_property(cutscene_title, "modulate:a", 1.0, 1.2)
+
+func _cs_burst_sparks(pos: Vector3, count: int, col: Color) -> void:
+	if cutscene_world == null or not is_instance_valid(cutscene_world):
+		return
+	for i in range(count):
+		var sp := MeshInstance3D.new()
+		var sph := SphereMesh.new()
+		sph.radius = 0.03
+		sph.height = 0.06
+		sp.mesh = sph
+		sp.material_override = _material(col, true)
+		sp.position = pos
+		cutscene_world.add_child(sp)
+		var vel := Vector3(rng.randf_range(-2.4, 2.4), rng.randf_range(1.5, 4.5), rng.randf_range(-2.0, 2.0))
+		cutscene_sparks.append({"n": sp, "v": vel, "life": rng.randf_range(0.5, 1.1)})
+
+func _cs_update_sparks(delta: float) -> void:
+	for i in range(cutscene_sparks.size() - 1, -1, -1):
+		var s: Dictionary = cutscene_sparks[i]
+		var n := s["n"] as Node3D
+		if n == null or not is_instance_valid(n):
+			cutscene_sparks.remove_at(i)
+			continue
+		var life: float = float(s["life"]) - delta
+		if life <= 0.0:
+			n.queue_free()
+			cutscene_sparks.remove_at(i)
+			continue
+		var v: Vector3 = s["v"]
+		v.y -= 9.0 * delta
+		n.position += v * delta
+		n.scale = Vector3.ONE * clampf(life, 0.1, 1.0)
+		cutscene_sparks[i] = {"n": n, "v": v, "life": life}
+
+func _cs_update_motes() -> void:
+	for mote in cutscene_motes:
+		if mote == null or not is_instance_valid(mote):
+			continue
+		var base: Vector3 = mote.get_meta("base", Vector3.ZERO)
+		var ph: float = float(mote.get_meta("ph", 0.0))
+		mote.position = base + Vector3(sin(world_clock * 0.5 + ph) * 0.3, sin(world_clock * 0.8 + ph) * 0.25, cos(world_clock * 0.4 + ph) * 0.3)
+
 func _update_cutscene(delta: float) -> void:
 	cutscene_timer += delta
 	var t: float = cutscene_timer
+	_cs_update_sparks(delta)
+	_cs_update_motes()
+	if cutscene_bar_top != null:
+		cutscene_bar_top.size.x = viewport_size.x
+	if cutscene_bar_bottom != null:
+		cutscene_bar_bottom.size.x = viewport_size.x
+	if cutscene_holo != null and is_instance_valid(cutscene_holo):
+		cutscene_holo.rotation.y += delta * (2.0 if cutscene_won else 5.0)
+		cutscene_holo.rotation.x = sin(t * 1.5) * 0.3
 	if cutscene_actor == null or not is_instance_valid(cutscene_actor):
 		if t >= 1.0:
 			_finish_cutscene_now()
 		return
-	var pelvis := cutscene_actor.get_node_or_null("Pelvis") as Node3D
-	var torso := pelvis.get_node_or_null("Torso") as Node3D if pelvis != null else null
-	var chest := torso.get_node_or_null("Chest") as Node3D if torso != null else null
+	if cutscene_won:
+		_update_cutscene_win(delta, t)
+	else:
+		_update_cutscene_lose(delta, t)
+
+func _update_cutscene_win(delta: float, t: float) -> void:
+	var chest := cutscene_actor.get_node_or_null("Pelvis/Torso/Chest") as Node3D
 	var r_arm := chest.get_node_or_null("RightArm") as Node3D if chest != null else null
 	var l_arm := chest.get_node_or_null("LeftArm") as Node3D if chest != null else null
-	if cutscene_won:
-		_update_cutscene_win(delta, t, r_arm, l_arm)
+	var start_pos := Vector3(-2.4, 0.0, 1.9)
+	var console_front := Vector3(0.2, 0.0, -0.5)
+	var door_front := Vector3(0.0, 0.0, -3.6)
+	var beyond_pos := Vector3(0.0, 0.0, -5.6)
+	var actor_pos: Vector3 = start_pos
+	var anim_speed: float = 0.0
+	if t < 2.2:
+		actor_pos = start_pos
+	elif t < 5.0:
+		actor_pos = start_pos.lerp(console_front, smoothstep(0.0, 1.0, (t - 2.2) / 2.8))
+		anim_speed = 2.2
+	elif t < 9.6:
+		actor_pos = console_front
+	elif t < 12.6:
+		actor_pos = console_front.lerp(door_front, smoothstep(0.0, 1.0, (t - 9.6) / 2.2))
+		anim_speed = 2.0
 	else:
-		_update_cutscene_lose(delta, t, pelvis, torso, r_arm, l_arm)
-
-func _update_cutscene_win(delta: float, t: float, r_arm: Node3D, l_arm: Node3D) -> void:
-	var start_pos := Vector3(-2.3, 0.0, 1.7)
-	var console_front := Vector3(0.15, 0.0, -0.55)
-	var door_front := Vector3(0.0, 0.0, -3.9)
-	var walk_p: float = clampf(t / 1.6, 0.0, 1.0)
-	var exit_p: float = clampf((t - 3.4) / 1.7, 0.0, 1.0)
-	var actor_pos: Vector3 = start_pos.lerp(console_front, smoothstep(0.0, 1.0, walk_p))
-	if exit_p > 0.0:
-		actor_pos = console_front.lerp(door_front, smoothstep(0.0, 1.0, exit_p))
+		actor_pos = door_front.lerp(beyond_pos, smoothstep(0.0, 1.0, (t - 12.6) / 2.6))
+		anim_speed = 1.6
 	cutscene_actor.position = actor_pos
-	var face_target: Vector3 = Vector3(0.0, 0.0, -1.6) if exit_p <= 0.0 else Vector3(0.0, 0.0, -6.0)
+	var face_target: Vector3 = Vector3(0.0, 0.0, -1.6) if t < 9.6 else Vector3(0.0, 0.0, -8.0)
 	var fd: Vector3 = face_target - cutscene_actor.position
 	fd.y = 0.0
 	if fd.length() > 0.05:
 		cutscene_actor.rotation.y = lerp_angle(cutscene_actor.rotation.y, atan2(-fd.x, -fd.z), clampf(delta * 5.0, 0.0, 1.0))
-	var anim_speed: float = 2.2 if (walk_p < 1.0 or (exit_p > 0.0 and exit_p < 1.0)) else 0.0
 	_animate_humanoid_rig(cutscene_actor, t * 2.4, anim_speed, false, false, "idle", delta)
-	if t >= 1.7:
-		var pull_p: float = clampf((t - 1.7) / 0.8, 0.0, 1.0)
+	if t >= 5.0 and t < 9.6:
+		var reach: float = smoothstep(0.0, 1.0, clampf((t - 5.0) / 1.2, 0.0, 1.0))
 		if r_arm != null:
-			r_arm.rotation.x = lerp_angle(r_arm.rotation.x, -1.45 + sin(t * 8.0) * 0.12 * (1.0 - pull_p), clampf(delta * 8.0, 0.0, 1.0))
+			r_arm.rotation.x = lerp_angle(r_arm.rotation.x, -1.45 * reach + sin(t * 8.0) * 0.1 * (1.0 if t < 6.4 else 0.3), clampf(delta * 8.0, 0.0, 1.0))
 		if l_arm != null:
-			l_arm.rotation.x = lerp_angle(l_arm.rotation.x, -1.1, clampf(delta * 8.0, 0.0, 1.0))
-		if cutscene_lever != null:
-			cutscene_lever.rotation.x = lerpf(0.0, -0.95, smoothstep(0.0, 1.0, pull_p))
-	if t >= 2.4 and cutscene_lamp_mat != null:
-		cutscene_lamp_mat.albedo_color = Color(0.2, 0.95, 0.48)
-		cutscene_lamp_mat.emission = Color(0.2, 0.95, 0.48)
+			l_arm.rotation.x = lerp_angle(l_arm.rotation.x, -1.1 * reach, clampf(delta * 8.0, 0.0, 1.0))
+	if t >= 6.4 and cutscene_lever != null:
+		cutscene_lever.rotation.x = lerpf(0.0, -0.95, smoothstep(0.0, 1.0, clampf((t - 6.4) / 0.8, 0.0, 1.0)))
+	if t >= 6.6 and not cutscene_sparks_done:
+		cutscene_sparks_done = true
+		_cs_burst_sparks(Vector3(0.5, 1.6, -1.6), 26, Color(1.0, 0.85, 0.3))
+		camera_shake = 0.3
+	if t >= 6.8:
+		if cutscene_lamp_mat != null:
+			cutscene_lamp_mat.albedo_color = Color(0.2, 0.98, 0.5)
+			cutscene_lamp_mat.emission = Color(0.2, 0.98, 0.5)
+		if cutscene_screen_mat != null:
+			cutscene_screen_mat.albedo_color = Color(0.3, 1.0, 0.7)
+			cutscene_screen_mat.emission = Color(0.3, 1.0, 0.7)
 	if cutscene_door != null:
-		var door_p: float = clampf((t - 2.6) / 1.6, 0.0, 1.0)
-		cutscene_door.position.y = lerpf(1.7, 5.2, smoothstep(0.0, 1.0, door_p))
+		cutscene_door.position.y = lerpf(1.9, 5.9, smoothstep(0.0, 1.0, clampf((t - 7.2) / 2.4, 0.0, 1.0)))
+	if cutscene_door_light != null:
+		cutscene_door_light.light_energy = lerpf(0.0, 9.0, smoothstep(0.0, 1.0, clampf((t - 7.2) / 2.4, 0.0, 1.0)))
+	if cutscene_env != null:
+		cutscene_env.ambient_light_energy = lerpf(1.7, 2.3, clampf((t - 7.2) / 3.0, 0.0, 1.0))
 	if cutscene_cam != null:
-		var cam_a := Vector3(2.6, 1.9, 3.8)
-		var cam_b := Vector3(1.5, 1.5, 1.6)
-		var cam_c := Vector3(0.5, 1.7, 0.6)
-		var cam_p1: float = clampf(t / 2.2, 0.0, 1.0)
-		var cam_p2: float = clampf((t - 3.2) / 2.0, 0.0, 1.0)
-		var cam_pos: Vector3 = cam_a.lerp(cam_b, smoothstep(0.0, 1.0, cam_p1))
-		cam_pos = cam_pos.lerp(cam_c, smoothstep(0.0, 1.0, cam_p2))
+		var cam_pos: Vector3 = Vector3(3.4, 2.2, 4.6)
+		var look_pos: Vector3 = Vector3(-0.6, 1.2, -0.6)
+		var fov_t: float = 42.0
+		if t < 2.2:
+			cam_pos = Vector3(3.4, 2.2, 4.6).lerp(Vector3(2.4, 1.8, 3.2), smoothstep(0.0, 1.0, t / 2.2))
+		elif t < 5.0:
+			cam_pos = Vector3(2.4, 1.8, 3.2).lerp(Vector3(1.6, 1.5, 1.4), smoothstep(0.0, 1.0, (t - 2.2) / 2.8))
+			look_pos = Vector3(0.0, 1.2, -1.0)
+		elif t < 6.4:
+			cam_pos = Vector3(1.6, 1.5, 1.4).lerp(Vector3(1.1, 1.5, -0.2), smoothstep(0.0, 1.0, (t - 5.0) / 1.4))
+			look_pos = Vector3(0.5, 1.5, -1.6)
+			fov_t = 34.0
+		elif t < 9.6:
+			var orb: float = (t - 6.4) / 3.2
+			cam_pos = Vector3(1.1 + cos(orb * 1.8) * 1.4, 1.6, -0.2 + sin(orb * 1.8) * 1.6)
+			look_pos = Vector3(0.1, 1.3, -1.4)
+			fov_t = 40.0
+		elif t < 12.6:
+			cam_pos = Vector3(2.2, 1.7, 0.6).lerp(Vector3(1.6, 1.8, -1.6), smoothstep(0.0, 1.0, (t - 9.6) / 3.0))
+			look_pos = cutscene_actor.position + Vector3(0.0, 1.3, -1.0)
+			fov_t = 46.0
+		else:
+			cam_pos = Vector3(1.6, 1.8, -1.6).lerp(Vector3(0.0, 3.6, 2.6), smoothstep(0.0, 1.0, (t - 12.6) / 3.4))
+			look_pos = Vector3(0.0, 2.0, -4.6)
+			fov_t = 50.0
 		cutscene_cam.position = cam_pos
-		var look_a := Vector3(0.0, 1.1, -1.6)
-		var look_b := Vector3(0.0, 1.8, -4.6)
-		var look_pos: Vector3 = look_a.lerp(look_b, smoothstep(0.0, 1.0, clampf((t - 2.4) / 2.0, 0.0, 1.0)))
+		cutscene_cam.fov = lerpf(cutscene_cam.fov, fov_t, clampf(delta * 3.0, 0.0, 1.0))
 		cutscene_cam.look_at(look_pos, Vector3.UP)
-	if t >= 4.2 and cutscene_phase < 3:
+	if t >= 13.2 and cutscene_phase < 6:
+		cutscene_phase = 6
+		_cs_set_title("ЭВАКУАЦИЯ ПОДТВЕРЖДЕНА", Color(0.4, 1.0, 0.6))
+		_set_cutscene_subtitle("DARK SIGNAL уходит в эфир. Сектор остался позади.")
+	elif t >= 10.0 and cutscene_phase < 5:
+		cutscene_phase = 5
+		_set_cutscene_subtitle("Шаг в свет. Позади — только эхо помех.")
+	elif t >= 7.6 and cutscene_phase < 4:
+		cutscene_phase = 4
+		_set_cutscene_subtitle("Шлюз открыт. Свет хлынул в тёмный сектор.")
+	elif t >= 6.6 and cutscene_phase < 3:
 		cutscene_phase = 3
-		_set_cutscene_subtitle("Эвакуация подтверждена. DARK SIGNAL уходит в эфир.")
-	elif t >= 2.6 and cutscene_phase < 2:
+		_set_cutscene_subtitle("Рычаг поддался — искры, и питание пошло по шине!")
+	elif t >= 5.2 and cutscene_phase < 2:
 		cutscene_phase = 2
-		_set_cutscene_subtitle("Шлюз открыт. Питание пошло по шине — путь наружу свободен.")
-	elif t >= 1.7 and cutscene_phase < 1:
+		_set_cutscene_subtitle("Рука на рычаге. Один рывок — и всё решится.")
+	elif t >= 2.4 and cutscene_phase < 1:
 		cutscene_phase = 1
-		_set_cutscene_subtitle("Рычаг поддался. Механизм шлюза ожил.")
-	if t >= 5.8:
+		_set_cutscene_subtitle("Оперативник подходит к пульту шлюза…")
+	if t >= 16.0:
 		_finish_cutscene_now()
 
-func _update_cutscene_lose(delta: float, t: float, pelvis: Node3D, torso: Node3D, r_arm: Node3D, l_arm: Node3D) -> void:
+func _update_cutscene_lose(delta: float, t: float) -> void:
+	var pelvis := cutscene_actor.get_node_or_null("Pelvis") as Node3D
+	var torso := cutscene_actor.get_node_or_null("Pelvis/Torso") as Node3D
+	var chest := cutscene_actor.get_node_or_null("Pelvis/Torso/Chest") as Node3D
+	var head_node := cutscene_actor.get_node_or_null("Pelvis/Torso/Chest/Neck/Head") as Node3D
+	var r_arm := chest.get_node_or_null("RightArm") as Node3D if chest != null else null
+	var l_arm := chest.get_node_or_null("LeftArm") as Node3D if chest != null else null
 	_animate_humanoid_rig(cutscene_actor, t * 1.5, 0.0, false, false, "freeze", delta)
-	var collapse: float = smoothstep(0.0, 1.0, clampf((t - 0.6) / 2.2, 0.0, 1.0))
+	var collapse: float = smoothstep(0.0, 1.0, clampf((t - 4.5) / 2.5, 0.0, 1.0))
 	if pelvis != null:
-		pelvis.position.y = lerpf(0.92, 0.42, collapse)
+		pelvis.position.y = lerpf(0.92, 0.40, collapse)
 	if torso != null:
-		torso.rotation.x = lerpf(0.0, 0.62, collapse)
+		torso.rotation.x = lerpf(0.0, 0.66, collapse)
+	if head_node != null:
+		head_node.rotation.x = lerpf(head_node.rotation.x, 0.4 * collapse, clampf(delta * 3.0, 0.0, 1.0))
 	if r_arm != null:
-		r_arm.rotation.x = lerp_angle(r_arm.rotation.x, -0.45 + 0.3 * collapse, clampf(delta * 3.0, 0.0, 1.0))
+		r_arm.rotation.x = lerp_angle(r_arm.rotation.x, -0.45 + 0.35 * collapse, clampf(delta * 3.0, 0.0, 1.0))
 	if l_arm != null:
-		l_arm.rotation.x = lerp_angle(l_arm.rotation.x, -0.35 + 0.25 * collapse, clampf(delta * 3.0, 0.0, 1.0))
+		l_arm.rotation.x = lerp_angle(l_arm.rotation.x, -0.35 + 0.3 * collapse, clampf(delta * 3.0, 0.0, 1.0))
 	if cutscene_monster != null and is_instance_valid(cutscene_monster):
-		var m_start := Vector3(2.8, 0.0, -3.6)
-		var m_end := Vector3(0.9, 0.0, 0.2)
-		var mp: float = smoothstep(0.0, 1.0, clampf(t / 3.6, 0.0, 1.0))
-		cutscene_monster.position = m_start.lerp(m_end, mp)
+		var m_start := Vector3(3.2, 0.0, -4.2)
+		var m_mid := Vector3(1.4, 0.0, -0.6)
+		var m_end := Vector3(0.7, 0.0, 0.9)
+		var mp: float = smoothstep(0.0, 1.0, clampf((t - 2.0) / 5.0, 0.0, 1.0))
+		var mpos: Vector3 = m_start.lerp(m_mid, mp)
+		if t >= 7.0:
+			mpos = m_mid.lerp(m_end, smoothstep(0.0, 1.0, clampf((t - 7.0) / 2.5, 0.0, 1.0)))
+		cutscene_monster.position = mpos
 		var md: Vector3 = cutscene_actor.position - cutscene_monster.position
 		md.y = 0.0
 		if md.length() > 0.05:
 			cutscene_monster.rotation.y = lerp_angle(cutscene_monster.rotation.y, atan2(-md.x, -md.z), clampf(delta * 4.0, 0.0, 1.0))
-		_animate_humanoid_rig(cutscene_monster, t * 1.7, 1.4 if mp < 1.0 else 0.0, true, true, "stalk" if mp >= 1.0 else "", delta)
+		var mspd: float = 1.6 if t < 7.0 else 0.0
+		_animate_humanoid_rig(cutscene_monster, t * 1.7, mspd, true, true, "stalk" if t >= 7.0 else "", delta)
 	if cutscene_alarm_light != null:
-		cutscene_alarm_light.position = Vector3(cos(t * 3.2) * 2.4, 3.1, sin(t * 3.2) * 2.4 - 1.0)
-		cutscene_alarm_light.light_energy = 2.2 + 2.0 * absf(sin(t * 6.0))
+		cutscene_alarm_light.position = Vector3(cos(t * 3.4) * 2.6, 3.3, sin(t * 3.4) * 2.6 - 1.0)
+		cutscene_alarm_light.light_energy = 3.0 + 3.0 * absf(sin(t * 6.5))
+	if cutscene_env != null and t >= 9.5:
+		var flick: float = 0.5 + 0.5 * sin(t * 22.0)
+		cutscene_env.ambient_light_energy = lerpf(1.05, 0.25, clampf((t - 9.5) / 1.5, 0.0, 1.0)) * (0.6 + 0.4 * flick)
+	if cutscene_key_light != null and t >= 9.5:
+		cutscene_key_light.light_energy = lerpf(1.4, 0.2, clampf((t - 9.5) / 1.5, 0.0, 1.0))
 	if cutscene_cam != null:
-		var cam_pos: Vector3 = Vector3(1.9, 1.6, 3.2).lerp(Vector3(0.7, 1.15, 1.7), smoothstep(0.0, 1.0, clampf(t / 4.0, 0.0, 1.0)))
-		cam_pos += Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * 0.02 * clampf(t, 0.0, 1.0)
+		var cam_pos: Vector3 = Vector3(2.2, 1.7, 3.6)
+		var look_pos: Vector3 = Vector3(-0.2, 1.0, 0.2)
+		if t < 4.5:
+			cam_pos = Vector3(2.2, 1.7, 3.6).lerp(Vector3(1.4, 1.3, 2.2), smoothstep(0.0, 1.0, t / 4.5))
+		elif t < 9.5:
+			cam_pos = Vector3(1.4, 1.3, 2.2).lerp(Vector3(0.9, 0.8, 1.6), smoothstep(0.0, 1.0, (t - 4.5) / 5.0))
+			look_pos = Vector3(0.0, 0.8, 0.4)
+		else:
+			cam_pos = Vector3(0.9, 0.8, 1.6).lerp(Vector3(0.5, 1.1, 1.2), smoothstep(0.0, 1.0, (t - 9.5) / 2.5))
+			look_pos = Vector3(0.3, 1.2, 0.6)
+		cam_pos += Vector3(rng.randf_range(-1.0, 1.0), rng.randf_range(-1.0, 1.0), 0.0) * 0.025
 		cutscene_cam.position = cam_pos
-		cutscene_cam.look_at(Vector3(-0.2, 0.9, 0.2), Vector3.UP)
-	if t >= 3.4 and cutscene_phase < 2:
+		cutscene_cam.look_at(look_pos, Vector3.UP)
+	if t >= 10.2 and cutscene_phase < 4:
+		cutscene_phase = 4
+		_cs_set_title("СИГНАЛ ПОТЕРЯН", Color(1.0, 0.25, 0.3))
+		_set_cutscene_subtitle("…только помехи.")
+	elif t >= 7.4 and cutscene_phase < 3:
+		cutscene_phase = 3
+		_set_cutscene_subtitle("Тень нависла. Свет мигает в последний раз.")
+	elif t >= 4.8 and cutscene_phase < 2:
 		cutscene_phase = 2
-		_set_cutscene_subtitle("Связь с сектором потеряна…")
-	elif t >= 1.8 and cutscene_phase < 1:
+		_set_cutscene_subtitle("Оперативник опускается на колени. Силы уходят.")
+	elif t >= 2.2 and cutscene_phase < 1:
 		cutscene_phase = 1
-		_set_cutscene_subtitle("Оперативник теряет равновесие. Тень уже рядом.")
-	if t >= 5.2:
+		_set_cutscene_subtitle("Из темноты выходит силуэт. Ядро горит голодом.")
+	if t >= 12.0:
 		_finish_cutscene_now()
 
 func _finish_cutscene_now() -> void:
@@ -1289,8 +1549,22 @@ func _finish_cutscene_now() -> void:
 	cutscene_lamp_mat = null
 	cutscene_alarm_light = null
 	cutscene_monster = null
+	cutscene_env = null
+	cutscene_key_light = null
+	cutscene_door_light = null
+	cutscene_rim_light = null
+	cutscene_holo = null
+	cutscene_screen_mat = null
+	cutscene_sparks.clear()
+	cutscene_motes.clear()
 	if cutscene_panel != null:
 		cutscene_panel.visible = false
+	if cutscene_bar_top != null:
+		cutscene_bar_top.visible = false
+	if cutscene_bar_bottom != null:
+		cutscene_bar_bottom.visible = false
+	if cutscene_title != null:
+		cutscene_title.visible = false
 	if cutscene_test_mode:
 		cutscene_test_mode = false
 		_show_menu()
@@ -1361,7 +1635,6 @@ func _set_status(msg: String, duration: float = 2.6) -> void:
 	status_timer = duration
 	if status_label != null:
 		status_label.text = msg
-
 # ============================================================================
 #  СОХРАНЕНИЯ, ЗАДАНИЯ ДНЯ, ДОСТИЖЕНИЯ, СКИНЫ
 # ============================================================================
@@ -2225,6 +2498,7 @@ func _add_enemy(p_kind: String, p_arch: String, unit_skin: Dictionary, diff_cfg:
 	level_root.add_child(m)
 	m.last_pos = m.global_position
 	monsters.append(m)
+
 # ============================================================================
 #  ЛОГИКА ИГРОКА: ДВИЖЕНИЕ, СПРИНТ, УКРЫТИЕ, ШУМ
 # ============================================================================
@@ -3173,7 +3447,6 @@ func _layout_overlay_panels() -> void:
 	if cutscene_panel != null:
 		cutscene_panel.size = Vector2(clampf(vs.x - 200.0, 320.0, 1100.0), 130.0)
 		cutscene_panel.position = Vector2((vs.x - cutscene_panel.size.x) * 0.5, vs.y - cutscene_panel.size.y - 24.0)
-
 # ============================================================================
 #  3D-МЕНЮ, ВКЛАДКИ, ОНЛАЙН, НОВОСТИ, МАГАЗИН, ДОСТИЖЕНИЯ, НАСТРОЙКИ
 # ============================================================================
@@ -3869,8 +4142,8 @@ func _build_settings_content() -> void:
 	test_lbl.add_theme_font_size_override("font_size", 14)
 	test_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.35))
 	tab_list.add_child(test_lbl)
-	tab_list.add_child(_create_menu_button("КАТ-СЦЕНА: ПОБЕДА", Callable(self, "_test_cutscene").bind(true)))
-	tab_list.add_child(_create_menu_button("КАТ-СЦЕНА: ПОРАЖЕНИЕ", Callable(self, "_test_cutscene").bind(false)))
+	tab_list.add_child(_create_menu_button("КАТ-СЦЕНА: ПОБЕДА (16 с)", Callable(self, "_test_cutscene").bind(true)))
+	tab_list.add_child(_create_menu_button("КАТ-СЦЕНА: ПОРАЖЕНИЕ (12 с)", Callable(self, "_test_cutscene").bind(false)))
 
 func _create_menu_button(caption: String, callback: Callable) -> Button:
 	var btn := Button.new()
@@ -4020,8 +4293,396 @@ func _mat_hd(color: Color, pattern_kind: String, rough: float, metal: float, str
 	return m
 
 # ============================================================================
-#  ПЛАВНЫЕ 3D-РИГИ: ГЛАЗА, СНАРЯЖЕНИЕ, МОНСТР 10X
+#  НОВЫЕ 3D-РИГИ: КАПСУЛЫ, СЛОИ СНАРЯЖЕНИЯ, КОЖА SSS, МОНСТР 10X
 # ============================================================================
+func _skin_mat(tone: Color) -> StandardMaterial3D:
+	var m := _mat_hd(tone, "skin", 0.42, 0.0, tone.darkened(0.2))
+	m.subsurf_scattering_enabled = true
+	m.subsurf_scattering_strength = 0.35
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.rim_tint = 0.6
+	return m
+
+func _add_rig_capsule(parent: Node3D, part_name: String, radius: float, height: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	var caps := CapsuleMesh.new()
+	caps.radius = radius
+	caps.height = height
+	mi.mesh = caps
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+func _add_rig_taper(parent: Node3D, part_name: String, r_top: float, r_bottom: float, h: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	var cyl := CylinderMesh.new()
+	cyl.top_radius = r_top
+	cyl.bottom_radius = r_bottom
+	cyl.height = h
+	mi.mesh = cyl
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+func _add_rig_torus(parent: Node3D, part_name: String, r_inner: float, r_outer: float, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.name = part_name
+	var tor := TorusMesh.new()
+	tor.inner_radius = r_inner
+	tor.outer_radius = r_outer
+	mi.mesh = tor
+	mi.position = pos
+	mi.material_override = mat
+	parent.add_child(mi)
+	return mi
+
+func _resolve_rig_style(skin: Dictionary, role: String) -> String:
+	match role:
+		"monster":
+			return "monster"
+		"guard":
+			return "guard"
+		"roofer":
+			return "roofer"
+		"digger":
+			return "digger"
+	var explicit_style: String = str(skin.get("style", ""))
+	if not explicit_style.is_empty():
+		return explicit_style
+	var hat: String = str(skin.get("hat", ""))
+	if hat == "helmet":
+		return "digger"
+	if hat == "guard_helmet":
+		return "guard"
+	return "roofer"
+
+func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> Node3D:
+	var style: String = _resolve_rig_style(skin, role)
+	var root := Node3D.new()
+	root.name = "VisualRig"
+	root.set_meta("style", style)
+	var is_monster: bool = style == "monster"
+	var is_guard: bool = style == "guard"
+	var is_roofer: bool = style == "roofer"
+	var is_digger: bool = style == "digger"
+	var raw_skin_tone: Color = skin.get("skin_tone", Color(0.78, 0.58, 0.45))
+	var body_color: Color = skin.get("body_color", Color(0.18, 0.25, 0.33))
+	var accent_color: Color = skin.get("accent_color", Color(0.92, 0.48, 0.12))
+	var eye_color: Color = skin.get("eye_color", Color(0.24, 0.56, 0.84))
+	var hat_type: String = str(skin.get("hat", "none"))
+	var skin_m := _skin_mat(raw_skin_tone)
+	var brow_m := _mat_hd(raw_skin_tone.darkened(0.3), "skin", 0.55, 0.0)
+	var lid_m := _skin_mat(raw_skin_tone.darkened(0.12))
+	var lip_m := _skin_mat(raw_skin_tone.darkened(0.3))
+	var cloth_m := _mat_hd(body_color, "chitin" if is_monster else "cloth", 0.62, 0.14 if not is_monster else 0.3, accent_color)
+	var armor_m := _mat_hd(body_color.lightened(0.12), "metal_plate", 0.34, 0.62, accent_color)
+	var accent_m := _mat_hd(accent_color, "guard_vest" if is_guard else "cloth", 0.44, 0.3, Color(0.98, 0.92, 0.72))
+	var joint_m := _mat_hd(body_color.darkened(0.25), "chitin" if is_monster else "metal_plate", 0.5, 0.4)
+	var metal_m := _mat_hd(Color(0.72, 0.76, 0.82), "metal_plate", 0.22, 0.9)
+	var glow_m := _material(accent_color, true)
+	glow_m.emission_energy_multiplier = 1.6
+	var sclera_m := _mat_pbr(Color(0.99, 0.98, 0.96), 0.1, 0.0)
+	var iris_m := _mat_pbr(eye_color, 0.12, 0.1) if not is_monster else _material(eye_color, true)
+	var pupil_m := _mat_pbr(Color(0.01, 0.01, 0.015), 0.05, 0.0)
+	var highlight_m := _material(Color(1, 1, 1), true)
+	var tooth_m := _mat_pbr(Color(0.96, 0.93, 0.84), 0.2, 0.05)
+	var mouth_m := _mat_pbr(Color(0.12, 0.01, 0.02), 0.85, 0.0)
+	var core_m := _material(accent_color, true)
+	core_m.emission_energy_multiplier = 2.4
+	root.set_meta("core_mat", core_m)
+	var scale_h: float = 1.0
+	var width_mul: float = 1.0
+	var arm_len_mul: float = 1.0
+	var hunch: float = 0.0
+	if is_guard:
+		width_mul = 1.1
+		scale_h = 1.05
+	elif is_roofer:
+		width_mul = 0.92
+		scale_h = 1.06
+		arm_len_mul = 1.12
+		hunch = -0.08
+	elif is_digger:
+		width_mul = 1.18
+		scale_h = 0.97
+		hunch = -0.16
+	if is_monster:
+		scale_h = 1.26 if archetype == "tall" else (1.2 if archetype == "heavy" else 1.08)
+		width_mul = 1.4 if archetype == "heavy" else 1.06
+		arm_len_mul = 1.4
+		hunch = -0.3
+	root.set_meta("hunch", hunch)
+	var pelvis := Node3D.new()
+	pelvis.name = "Pelvis"
+	pelvis.position = Vector3(0.0, 0.92 * scale_h, 0.0)
+	root.add_child(pelvis)
+	_add_rig_capsule(pelvis, "PelvisMesh", 0.17 * width_mul, 0.34, Vector3.ZERO, cloth_m)
+	if not is_monster:
+		_add_rig_part(pelvis, "Belt", Vector3(0.4 * width_mul, 0.07, 0.28 * width_mul), Vector3(0.0, 0.07, 0.0), accent_m)
+		_add_rig_part(pelvis, "BeltBuckle", Vector3(0.09, 0.06, 0.03), Vector3(0.0, 0.07, -0.15 * width_mul), metal_m)
+		for s in [-1.0, 1.0]:
+			_add_rig_part(pelvis, "Pouch", Vector3(0.09, 0.11, 0.06), Vector3(float(s) * 0.16 * width_mul, 0.0, -0.12 * width_mul), joint_m)
+		_add_rig_part(pelvis, "BackPack", Vector3(0.26, 0.3, 0.12), Vector3(0.0, 0.26, 0.17), joint_m)
+		if is_roofer:
+			var coil := _add_rig_torus(pelvis, "RopeCoil", 0.10, 0.15, Vector3(0.0, 0.26, 0.25), accent_m)
+			coil.rotation.x = 1.2
+			var biner := _add_rig_torus(pelvis, "Carabiner", 0.03, 0.05, Vector3(0.19 * width_mul, 0.02, -0.1), metal_m)
+			biner.rotation.z = 0.4
+		if is_digger:
+			_add_rig_capsule(pelvis, "Tank", 0.07, 0.3, Vector3(0.09, 0.26, 0.24), metal_m)
+		if is_guard:
+			_add_rig_part(pelvis, "Baton", Vector3(0.03, 0.26, 0.03), Vector3(-0.2 * width_mul, -0.02, 0.06), joint_m)
+	else:
+		for sp in range(6):
+			var sy: float = 0.1 + float(sp) * 0.11
+			var spike := _add_rig_taper(pelvis, "Spine_%d" % sp, 0.005, 0.05, 0.16, Vector3(0.0, sy, 0.17), tooth_m)
+			spike.rotation.x = -0.7
+		var tail0 := Node3D.new()
+		tail0.name = "Tail0"
+		tail0.position = Vector3(0.0, -0.02, 0.16)
+		pelvis.add_child(tail0)
+		_add_rig_capsule(tail0, "TailMesh0", 0.06, 0.3, Vector3(0.0, 0.0, 0.14), joint_m).rotation.x = 1.35
+		var tail1 := Node3D.new()
+		tail1.name = "Tail1"
+		tail1.position = Vector3(0.0, -0.02, 0.28)
+		tail0.add_child(tail1)
+		_add_rig_capsule(tail1, "TailMesh1", 0.045, 0.28, Vector3(0.0, 0.0, 0.13), joint_m).rotation.x = 1.3
+		var tail2 := Node3D.new()
+		tail2.name = "Tail2"
+		tail2.position = Vector3(0.0, 0.0, 0.26)
+		tail1.add_child(tail2)
+		_add_rig_taper(tail2, "TailBlade", 0.005, 0.04, 0.22, Vector3(0.0, 0.0, 0.1), tooth_m).rotation.x = 1.4
+	var torso := Node3D.new()
+	torso.name = "Torso"
+	torso.position = Vector3(0.0, 0.10, 0.0)
+	torso.rotation.x = hunch
+	pelvis.add_child(torso)
+	_add_rig_capsule(torso, "Waist", 0.15 * width_mul, 0.26, Vector3(0.0, 0.07 * scale_h, 0.0), cloth_m if not is_monster else skin_m)
+	_add_rig_capsule(torso, "Abdomen", 0.165 * width_mul, 0.3, Vector3(0.0, 0.2 * scale_h, 0.0), cloth_m if not is_monster else skin_m)
+	var chest := Node3D.new()
+	chest.name = "Chest"
+	chest.position = Vector3(0.0, 0.28 * scale_h, 0.0)
+	torso.add_child(chest)
+	_add_rig_capsule(chest, "ChestMesh", 0.21 * width_mul, 0.5, Vector3(0.0, 0.15 * scale_h, 0.0), cloth_m)
+	if not is_monster:
+		_add_rig_part(chest, "ChestPlate", Vector3(0.34 * width_mul, 0.26 * scale_h, 0.06), Vector3(0.0, 0.16 * scale_h, -0.16 * width_mul), armor_m)
+		_add_rig_part(chest, "GlowTrim", Vector3(0.30 * width_mul, 0.02, 0.02), Vector3(0.0, 0.05 * scale_h, -0.19 * width_mul), glow_m)
+		for s in [-1.0, 1.0]:
+			var strap := _add_rig_part(chest, "Strap", Vector3(0.05, 0.34 * scale_h, 0.02), Vector3(float(s) * 0.12 * width_mul, 0.16 * scale_h, -0.17 * width_mul), accent_m)
+			strap.rotation.z = float(s) * 0.18
+		if is_guard:
+			var siren_m := _material(Color(1.0, 0.15, 0.15), true)
+			siren_m.emission_energy_multiplier = 0.5
+			_add_rig_sphere(chest, "ShoulderSiren", 0.045, Vector3(-0.32, 0.4, 0.0), siren_m)
+			root.set_meta("alarm_mat", siren_m)
+			_add_rig_part(chest, "Radio", Vector3(0.06, 0.1, 0.04), Vector3(0.2 * width_mul, 0.3, -0.12), joint_m)
+		if is_digger:
+			for px in [-0.1, 0.0, 0.1]:
+				_add_rig_part(chest, "ChestPouch", Vector3(0.08, 0.09, 0.05), Vector3(px * width_mul, 0.02, -0.18 * width_mul), joint_m)
+	else:
+		_add_rig_sphere(chest, "MonsterCore", 0.09, Vector3(0.0, 0.16 * scale_h, -0.16), core_m)
+		var halo := _add_rig_sphere(chest, "CoreHalo", 0.13, Vector3(0.0, 0.16 * scale_h, -0.14), core_m)
+		halo.scale = Vector3(1.0, 1.0, 0.6)
+		for r in range(6):
+			var ry: float = 0.02 + float(r) * 0.06
+			var rib := _add_rig_part(chest, "Rib_%d" % r, Vector3(0.5 * width_mul, 0.035, 0.34 * width_mul), Vector3(0.0, ry, 0.0), tooth_m if r % 2 == 0 else joint_m)
+			rib.rotation.z = sin(float(r)) * 0.05
+		for s in [-1.0, 1.0]:
+			var sh_spike := _add_rig_taper(chest, "ShoulderSpike", 0.005, 0.06, 0.24, Vector3(float(s) * 0.3 * width_mul, 0.34, 0.02), tooth_m)
+			sh_spike.rotation.z = -float(s) * 0.6
+	var shoulder_span: float = 0.31 * width_mul
+	for s in [-1.0, 1.0]:
+		var pauldron := _add_rig_sphere(chest, "Pauldron", 0.12 * width_mul, Vector3(float(s) * shoulder_span, 0.27 * scale_h, 0.0), armor_m if not is_monster else joint_m)
+		pauldron.scale = Vector3(1.1, 0.8, 1.1)
+	var neck := Node3D.new()
+	neck.name = "Neck"
+	neck.position = Vector3(0.0, 0.31 * scale_h, -0.02 if is_monster else 0.0)
+	chest.add_child(neck)
+	_add_rig_capsule(neck, "NeckMesh", 0.06 * width_mul, 0.2, Vector3(0.0, 0.07 * scale_h, 0.0), skin_m)
+	var head_node := Node3D.new()
+	head_node.name = "Head"
+	head_node.position = Vector3(0.0, 0.13 * scale_h, 0.0)
+	neck.add_child(head_node)
+	var cranium := MeshInstance3D.new()
+	var head_sphere := SphereMesh.new()
+	head_sphere.radius = 0.15 * (1.1 if archetype == "heavy" else 1.0)
+	head_sphere.height = 0.34 * (1.2 if archetype == "tall" else 1.0)
+	cranium.mesh = head_sphere
+	cranium.position = Vector3(0.0, 0.15, 0.0)
+	cranium.material_override = skin_m
+	head_node.add_child(cranium)
+	if not is_monster:
+		_add_rig_part(head_node, "Jaw", Vector3(0.11, 0.06, 0.1), Vector3(0.0, 0.05, -0.06), skin_m)
+		for s in [-1.0, 1.0]:
+			_add_rig_sphere(head_node, "Ear", 0.03, Vector3(float(s) * 0.15, 0.15, 0.0), skin_m)
+		for side in [-1.0, 1.0]:
+			var s: float = float(side)
+			var eye_x: float = s * 0.055
+			var eye_y: float = 0.165
+			var eye_z: float = -0.132
+			_add_rig_sphere(head_node, "EyeBall", 0.027, Vector3(eye_x, eye_y, eye_z), sclera_m)
+			_add_rig_sphere(head_node, "Iris", 0.016, Vector3(eye_x, eye_y, eye_z - 0.016), iris_m)
+			_add_rig_sphere(head_node, "Pupil", 0.008, Vector3(eye_x, eye_y, eye_z - 0.024), pupil_m)
+			_add_rig_sphere(head_node, "EyeHighlight", 0.004, Vector3(eye_x + 0.005, eye_y + 0.005, eye_z - 0.027), highlight_m)
+			var lid_tag: String = "L" if s < 0.0 else "R"
+			_add_rig_part(head_node, "UpperLid" + lid_tag, Vector3(0.055, 0.012, 0.034), Vector3(eye_x, eye_y + 0.021, eye_z - 0.008), lid_m)
+			_add_rig_part(head_node, "LowerLid" + lid_tag, Vector3(0.05, 0.009, 0.03), Vector3(eye_x, eye_y - 0.021, eye_z - 0.008), lid_m)
+			var brow := _add_rig_part(head_node, "Eyebrow" + lid_tag, Vector3(0.06, 0.013, 0.024), Vector3(eye_x, eye_y + 0.036, eye_z - 0.01), brow_m)
+			brow.rotation.z = -s * 0.1
+		_add_rig_part(head_node, "Nose", Vector3(0.024, 0.045, 0.034), Vector3(0.0, 0.12, -0.15), skin_m)
+		_add_rig_part(head_node, "MouthLine", Vector3(0.066, 0.01, 0.024), Vector3(0.0, 0.075, -0.14), lip_m)
+	else:
+		var skull := _add_rig_part(head_node, "SkullCrest", Vector3(0.14, 0.06, 0.2), Vector3(0.0, 0.24, 0.02), joint_m)
+		skull.rotation.x = -0.15
+		var jaw := Node3D.new()
+		jaw.name = "Jaw"
+		jaw.position = Vector3(0.0, 0.08, -0.06)
+		head_node.add_child(jaw)
+		_add_rig_part(jaw, "JawMesh", Vector3(0.15, 0.05, 0.16), Vector3(0.0, -0.02, -0.05), mouth_m)
+		for tx in range(4):
+			var fx: float = (float(tx) - 1.5) * 0.035
+			_add_rig_taper(jaw, "LowerTooth", 0.002, 0.012, 0.05, Vector3(fx, 0.02, -0.11), tooth_m)
+		for tx in range(4):
+			var fx2: float = (float(tx) - 1.5) * 0.035
+			var up := _add_rig_taper(head_node, "UpperTooth", 0.002, 0.012, 0.06, Vector3(fx2, 0.09, -0.13), tooth_m)
+			up.rotation.x = PI
+		for side in [-1.0, 1.0]:
+			var s: float = float(side)
+			_add_rig_sphere(head_node, "MonsterEye", 0.032, Vector3(s * 0.058, 0.17, -0.13), iris_m)
+			_add_rig_part(head_node, "SlitPupil", Vector3(0.006, 0.024, 0.01), Vector3(s * 0.058, 0.17, -0.158), pupil_m)
+			_add_rig_part(head_node, "MonsterRidge", Vector3(0.075, 0.022, 0.045), Vector3(s * 0.058, 0.205, -0.14), joint_m)
+	_build_headgear(head_node, hat_type, accent_color, iris_m, metal_m, tooth_m, cloth_m, glow_m)
+	var upper_arm_len: float = 0.3 * scale_h * arm_len_mul
+	var forearm_len: float = 0.28 * scale_h * arm_len_mul
+	for side in [-1.0, 1.0]:
+		var s: float = float(side)
+		var side_name: String = "Left" if s < 0.0 else "Right"
+		var arm_pivot := Node3D.new()
+		arm_pivot.name = side_name + "Arm"
+		arm_pivot.position = Vector3(s * shoulder_span, 0.25 * scale_h, 0.0)
+		chest.add_child(arm_pivot)
+		_add_rig_capsule(arm_pivot, side_name + "UpperArm", 0.06 * width_mul, upper_arm_len + 0.1, Vector3(0.0, -upper_arm_len * 0.5, 0.0), cloth_m)
+		_add_rig_sphere(arm_pivot, side_name + "Elbow", 0.06 * width_mul, Vector3(0.0, -upper_arm_len, 0.0), joint_m)
+		var forearm := Node3D.new()
+		forearm.name = side_name + "Forearm"
+		forearm.position = Vector3(0.0, -upper_arm_len, 0.0)
+		forearm.rotation.x = 0.24 if is_monster else 0.12
+		arm_pivot.add_child(forearm)
+		_add_rig_capsule(forearm, side_name + "ForearmMesh", 0.052 * width_mul, forearm_len + 0.08, Vector3(0.0, -forearm_len * 0.5, 0.0), joint_m if (is_guard or is_monster) else skin_m)
+		if is_monster:
+			_add_rig_part(forearm, "ArmVein", Vector3(0.012, forearm_len * 0.8, 0.012), Vector3(0.0, -forearm_len * 0.5, -0.05 * width_mul), glow_m)
+		elif is_guard or is_digger:
+			_add_rig_part(forearm, "Bracer", Vector3(0.075 * width_mul, 0.12, 0.075 * width_mul), Vector3(0.0, -forearm_len * 0.6, 0.0), armor_m)
+		var hand := Node3D.new()
+		hand.name = side_name + "Hand"
+		hand.position = Vector3(0.0, -forearm_len, 0.0)
+		forearm.add_child(hand)
+		_add_rig_capsule(hand, side_name + "HandMesh", 0.05 * width_mul, 0.16, Vector3(0.0, -0.06, 0.0), joint_m if (is_guard or is_monster) else skin_m)
+		if is_monster:
+			for cl in range(3):
+				var cx: float = (float(cl) - 1.0) * 0.032
+				var claw := _add_rig_taper(hand, "Claw_%d" % cl, 0.002, 0.014, 0.16, Vector3(cx, -0.16, -0.02), tooth_m)
+				claw.rotation.x = 0.4
+		elif is_roofer:
+			_add_rig_part(hand, "Glove", Vector3(0.06, 0.05, 0.06), Vector3(0.0, -0.03, 0.0), accent_m)
+	var thigh_len: float = 0.42 * scale_h
+	var shin_len: float = 0.42 * scale_h
+	var hip_span: float = 0.118 * width_mul
+	for side in [-1.0, 1.0]:
+		var s: float = float(side)
+		var side_name: String = "Left" if s < 0.0 else "Right"
+		var leg_pivot := Node3D.new()
+		leg_pivot.name = side_name + "Leg"
+		leg_pivot.position = Vector3(s * hip_span, -0.06, 0.0)
+		pelvis.add_child(leg_pivot)
+		_add_rig_capsule(leg_pivot, side_name + "Thigh", 0.075 * width_mul, thigh_len + 0.1, Vector3(0.0, -thigh_len * 0.5, 0.0), cloth_m)
+		_add_rig_sphere(leg_pivot, side_name + "Knee", 0.07 * width_mul, Vector3(0.0, -thigh_len, 0.0), joint_m)
+		if not is_monster:
+			_add_rig_part(leg_pivot, "KneePad", Vector3(0.09 * width_mul, 0.09, 0.04), Vector3(0.0, -thigh_len, -0.06 * width_mul), armor_m)
+		var shin := Node3D.new()
+		shin.name = side_name + "Shin"
+		shin.position = Vector3(0.0, -thigh_len, 0.0)
+		leg_pivot.add_child(shin)
+		_add_rig_capsule(shin, side_name + "ShinMesh", 0.06 * width_mul, shin_len + 0.08, Vector3(0.0, -shin_len * 0.5, 0.0), cloth_m if (is_guard or is_monster) else skin_m)
+		if is_guard or is_digger:
+			_add_rig_part(shin, "ShinGuard", Vector3(0.08 * width_mul, shin_len * 0.7, 0.03), Vector3(0.0, -shin_len * 0.5, -0.06 * width_mul), armor_m)
+		var foot := Node3D.new()
+		foot.name = side_name + "Foot"
+		foot.position = Vector3(0.0, -shin_len, 0.0)
+		shin.add_child(foot)
+		_add_rig_part(foot, side_name + "FootMesh", Vector3(0.12 * width_mul, 0.07, 0.26), Vector3(0.0, -0.04, -0.05), joint_m)
+		_add_rig_part(foot, side_name + "Sole", Vector3(0.13 * width_mul, 0.03, 0.27), Vector3(0.0, -0.08, -0.05), accent_m if not is_monster else joint_m)
+	return root
+
+func _build_headgear(
+	head_node: Node3D,
+	hat_type: String,
+	accent_color: Color,
+	eye_mat: StandardMaterial3D,
+	metal_mat: StandardMaterial3D,
+	tooth_mat: StandardMaterial3D,
+	cloth_mat: StandardMaterial3D,
+	glow_mat: StandardMaterial3D
+) -> void:
+	match hat_type:
+		"roofer_rig":
+			var helm := _mat_hd(accent_color, "metal_plate", 0.34, 0.55)
+			var dome := _add_rig_sphere(head_node, "RooferCap", 0.155, Vector3(0.0, 0.235, 0.04), helm)
+			dome.scale = Vector3(1.0, 0.66, 0.86)
+			_add_rig_part(head_node, "CapBrim", Vector3(0.2, 0.02, 0.08), Vector3(0.0, 0.2, -0.12), helm)
+			_add_rig_part(head_node, "Headlamp", Vector3(0.055, 0.036, 0.035), Vector3(0.0, 0.245, -0.09), _material(Color(1.0, 0.94, 0.68), true))
+			for s in [-1.0, 1.0]:
+				var gog := _add_rig_torus(head_node, "Goggle", 0.02, 0.035, Vector3(float(s) * 0.055, 0.21, -0.13), metal_mat)
+				gog.rotation.x = 1.35
+				_add_rig_sphere(head_node, "GoggleLens", 0.02, Vector3(float(s) * 0.055, 0.21, -0.135), eye_mat)
+		"guard_helmet":
+			var g_helm := _mat_hd(accent_color, "metal_plate", 0.3, 0.75)
+			var dome := _add_rig_sphere(head_node, "GuardDome", 0.16, Vector3(0.0, 0.24, 0.03), g_helm)
+			dome.scale = Vector3(1.0, 0.74, 0.9)
+			_add_rig_part(head_node, "VisorSlit", Vector3(0.2, 0.03, 0.02), Vector3(0.0, 0.19, -0.145), glow_mat)
+			_add_rig_part(head_node, "ChinGuard", Vector3(0.14, 0.05, 0.06), Vector3(0.0, 0.05, -0.11), g_helm)
+			_add_rig_part(head_node, "Headlamp", Vector3(0.058, 0.038, 0.038), Vector3(0.0, 0.26, -0.1), _material(Color(1.0, 0.92, 0.55), true))
+		"helmet":
+			var helm_mat := _mat_hd(accent_color, "metal_plate", 0.4, 0.45)
+			var dome := _add_rig_sphere(head_node, "DiggerHelmet", 0.158, Vector3(0.0, 0.236, 0.04), helm_mat)
+			dome.scale = Vector3(1.0, 0.7, 0.88)
+			_add_rig_part(head_node, "HelmetRidge", Vector3(0.03, 0.03, 0.24), Vector3(0.0, 0.3, 0.02), helm_mat)
+			_add_rig_part(head_node, "Headlamp", Vector3(0.055, 0.036, 0.035), Vector3(0.0, 0.248, -0.092), _material(Color(1.0, 0.95, 0.7), true))
+			_add_rig_part(head_node, "Respirator", Vector3(0.1, 0.06, 0.05), Vector3(0.0, 0.07, -0.13), cloth_mat)
+			for s in [-1.0, 1.0]:
+				_add_rig_taper(head_node, "Filter", 0.025, 0.025, 0.03, Vector3(float(s) * 0.06, 0.07, -0.15), metal_mat).rotation.x = 1.57
+		"ushanka":
+			var fur := _mat_hd(Color(0.7, 0.74, 0.8), "cloth", 0.92, 0.0)
+			_add_rig_part(head_node, "HatTop", Vector3(0.3, 0.11, 0.26), Vector3(0.0, 0.285, 0.03), fur)
+			for s in [-1.0, 1.0]:
+				_add_rig_part(head_node, "EarFlap", Vector3(0.05, 0.12, 0.1), Vector3(float(s) * 0.16, 0.16, 0.02), fur)
+		"visor":
+			_add_rig_part(head_node, "Visor", Vector3(0.22, 0.04, 0.045), Vector3(0.0, 0.2, -0.132), eye_mat)
+			_add_rig_part(head_node, "VisorGlow", Vector3(0.2, 0.012, 0.02), Vector3(0.0, 0.185, -0.15), glow_mat)
+		"crown":
+			var crown_m := _material(Color(1.0, 0.2, 0.3), true)
+			_add_rig_part(head_node, "DevCrown", Vector3(0.24, 0.05, 0.24), Vector3(0.0, 0.31, 0.0), crown_m)
+			for px in [-0.08, 0.0, 0.08]:
+				_add_rig_taper(head_node, "CrownSpike", 0.002, 0.02, 0.08, Vector3(px, 0.36, -0.1), crown_m)
+		"horns":
+			var horn_m := _mat_hd(Color(0.2, 0.18, 0.22), "chitin", 0.38, 0.3)
+			for s in [-1.0, 1.0]:
+				var sf: float = float(s)
+				var horn := _add_rig_taper(head_node, "Horn", 0.004, 0.05, 0.34, Vector3(sf * 0.12, 0.33, 0.0), horn_m)
+				horn.rotation.z = -sf * 0.4
+				var horn2 := _add_rig_taper(head_node, "HornTip", 0.002, 0.03, 0.2, Vector3(sf * 0.2, 0.46, -0.02), horn_m)
+				horn2.rotation.z = -sf * 0.8
+		"teeth":
+			for s in [-1.0, 1.0]:
+				var sf: float = float(s)
+				var fang := _add_rig_taper(head_node, "Fang", 0.002, 0.02, 0.08, Vector3(sf * 0.075, 0.06, -0.15), tooth_mat)
+				fang.rotation.x = PI
+
 func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing: bool, is_monster: bool, pose_name: String, delta: float = 0.016) -> void:
 	if rig == null or not is_instance_valid(rig):
 		return
@@ -4046,8 +4707,9 @@ func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing:
 		if pose_name == "stun":
 			target_py = 0.78
 		elif pose_name == "stalk":
-			target_py = 0.80
+			target_py = 0.8
 		pelvis.position.y = lerpf(pelvis.position.y, target_py, smooth_k)
+		pelvis.rotation.z = lerp_angle(pelvis.rotation.z, sin(phase) * 0.04 * swing, smooth_k)
 	if torso != null:
 		var extra_lean: float = -0.22 if is_chasing else 0.0
 		if pose_name == "stalk":
@@ -4069,6 +4731,23 @@ func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing:
 			target_hy = sin(t * 3.0) * 0.1
 		head_node.rotation.y = lerp_angle(head_node.rotation.y, target_hy, smooth_k)
 		head_node.rotation.x = lerp_angle(head_node.rotation.x, target_hx, smooth_k)
+		var blink: float = 1.0
+		if not is_monster and fmod(t, 3.7) < 0.12:
+			blink = 0.2
+		for tag in ["L", "R"]:
+			var lid := head_node.get_node_or_null("UpperLid" + tag) as Node3D
+			if lid != null:
+				lid.scale.y = lerpf(lid.scale.y, blink, clampf(delta * 20.0, 0.0, 1.0))
+	if is_monster:
+		var jaw := head_node.get_node_or_null("Jaw") as Node3D if head_node != null else null
+		if jaw != null:
+			var jaw_open: float = 0.12 + (0.5 if (pose_name == "attack" or pose_name == "leap") else 0.0) + sin(t * 3.0) * 0.05
+			jaw.rotation.x = lerp_angle(jaw.rotation.x, jaw_open, smooth_k)
+		for i in range(3):
+			var tn := rig.get_node_or_null("Pelvis/Tail%d" % i) as Node3D
+			if tn != null:
+				tn.rotation.y = lerp_angle(tn.rotation.y, sin(t * 2.4 + float(i) * 0.7) * (0.25 + 0.15 * swing), smooth_k)
+				tn.rotation.x = lerp_angle(tn.rotation.x, sin(t * 1.8 + float(i)) * 0.1, smooth_k)
 	if l_leg != null and r_leg != null:
 		l_leg.rotation.x = lerp_angle(l_leg.rotation.x, sin(phase) * swing, smooth_k)
 		r_leg.rotation.x = lerp_angle(r_leg.rotation.x, -sin(phase) * swing, smooth_k)
@@ -4098,255 +4777,9 @@ func _animate_humanoid_rig(rig: Node3D, t: float, move_speed: float, is_chasing:
 			target_rx = -0.65
 		l_arm.rotation.x = lerp_angle(l_arm.rotation.x, target_lx, smooth_k)
 		r_arm.rotation.x = lerp_angle(r_arm.rotation.x, target_rx, smooth_k)
-
-func _resolve_rig_style(skin: Dictionary, role: String) -> String:
-	match role:
-		"monster":
-			return "monster"
-		"guard":
-			return "guard"
-		"roofer":
-			return "roofer"
-		"digger":
-			return "digger"
-	var explicit_style: String = str(skin.get("style", ""))
-	if not explicit_style.is_empty():
-		return explicit_style
-	var hat: String = str(skin.get("hat", ""))
-	if hat == "helmet":
-		return "digger"
-	if hat == "guard_helmet":
-		return "guard"
-	return "roofer"
-
-func _build_humanoid_rig(skin: Dictionary, role: String, archetype: String) -> Node3D:
-	var style: String = _resolve_rig_style(skin, role)
-	var root := Node3D.new()
-	root.name = "VisualRig"
-	root.set_meta("style", style)
-	var is_monster: bool = style == "monster"
-	var is_guard: bool = style == "guard"
-	var raw_skin_tone: Color = skin.get("skin_tone", Color(0.78, 0.58, 0.45))
-	var body_color: Color = skin.get("body_color", Color(0.18, 0.25, 0.33))
-	var accent_color: Color = skin.get("accent_color", Color(0.92, 0.48, 0.12))
-	var eye_color: Color = skin.get("eye_color", Color(0.24, 0.56, 0.84))
-	var hat_type: String = str(skin.get("hat", "none"))
-	var skin_mat := _mat_hd(raw_skin_tone, "skin", 0.52, 0.02, raw_skin_tone.darkened(0.22))
-	var brow_mat := _mat_hd(raw_skin_tone.darkened(0.28), "skin", 0.58, 0.02)
-	var lid_mat := _mat_hd(raw_skin_tone.darkened(0.15), "skin", 0.48, 0.02)
-	var lip_mat := _mat_hd(raw_skin_tone.darkened(0.32), "skin", 0.34, 0.02)
-	var cloth_mat := _mat_hd(body_color, "chitin" if is_monster else "cloth", 0.72, 0.16 if not is_monster else 0.32, accent_color)
-	var accent_mat := _mat_hd(accent_color, "guard_vest" if is_guard else "cloth", 0.48, 0.36 if is_guard else 0.22, Color(0.98, 0.92, 0.72))
-	var joint_mat := _mat_hd(body_color.darkened(0.26), "chitin" if is_monster else "metal_plate", 0.62, 0.32)
-	var metal_mat := _mat_hd(Color(0.68, 0.72, 0.78), "metal_plate", 0.25, 0.88)
-	var sclera_mat := _mat_pbr(Color(0.99, 0.98, 0.96), 0.12, 0.0)
-	var iris_mat := _mat_pbr(eye_color, 0.14, 0.08) if not is_monster else _material(eye_color, true)
-	var pupil_mat := _mat_pbr(Color(0.01, 0.01, 0.015), 0.05, 0.0)
-	var highlight_mat := _material(Color(1.0, 1.0, 1.0), true)
-	var tooth_mat := _mat_pbr(Color(0.96, 0.93, 0.84), 0.22, 0.05)
-	var mouth_mat := _mat_pbr(Color(0.12, 0.01, 0.02), 0.88, 0.0)
-	var core_mat := _material(accent_color, true)
-	core_mat.emission_energy_multiplier = 2.2
-	root.set_meta("core_mat", core_mat)
-	var scale_h: float = 1.0
-	var width_mul: float = 1.0
-	var arm_len_mul: float = 1.0
-	var hunch: float = 0.0
-	match style:
-		"guard":
-			width_mul = 1.08
-			scale_h = 1.04
-		"roofer":
-			width_mul = 0.92
-			scale_h = 1.05
-			arm_len_mul = 1.12
-			hunch = -0.10
-		"digger":
-			width_mul = 1.16
-			scale_h = 0.96
-			hunch = -0.18
-	if is_monster:
-		scale_h = 1.24 if archetype == "tall" else (1.18 if archetype == "heavy" else 1.06)
-		width_mul = 1.38 if archetype == "heavy" else 1.05
-		arm_len_mul = 1.38
-		hunch = -0.28
-	root.set_meta("hunch", hunch)
-	var pelvis := Node3D.new()
-	pelvis.name = "Pelvis"
-	pelvis.position = Vector3(0.0, 0.92 * scale_h, 0.0)
-	root.add_child(pelvis)
-	_add_rig_part(pelvis, "PelvisMesh", Vector3(0.38 * width_mul, 0.21, 0.25 * width_mul), Vector3.ZERO, cloth_mat)
-	if not is_monster:
-		_add_rig_part(pelvis, "Belt", Vector3(0.39 * width_mul, 0.072, 0.27 * width_mul), Vector3(0.0, 0.068, 0.0), accent_mat)
-		_add_rig_part(pelvis, "BackPack", Vector3(0.27, 0.31, 0.13), Vector3(0.0, 0.24, 0.18), joint_mat)
-	else:
-		for sp in range(5):
-			var sy: float = 0.12 + float(sp) * 0.11
-			var spine_b := _add_rig_part(pelvis, "Spine_%d" % sp, Vector3(0.07, 0.08, 0.14), Vector3(0.0, sy, 0.16), tooth_mat)
-			spine_b.rotation.x = -0.45
-	var torso := Node3D.new()
-	torso.name = "Torso"
-	torso.position = Vector3(0.0, 0.10, 0.0)
-	torso.rotation.x = hunch
-	pelvis.add_child(torso)
-	_add_rig_part(torso, "Waist", Vector3(0.31 * width_mul, 0.13 * scale_h, 0.21 * width_mul), Vector3(0.0, 0.065 * scale_h, 0.0), cloth_mat if not is_monster else skin_mat)
-	_add_rig_part(torso, "Abdomen", Vector3(0.345 * width_mul, 0.16 * scale_h, 0.225 * width_mul), Vector3(0.0, 0.20 * scale_h, 0.0), cloth_mat if not is_monster else skin_mat)
-	var chest := Node3D.new()
-	chest.name = "Chest"
-	chest.position = Vector3(0.0, 0.28 * scale_h, 0.0)
-	torso.add_child(chest)
-	_add_rig_part(chest, "ChestMesh", Vector3(0.50 * width_mul, 0.34 * scale_h, 0.30 * width_mul), Vector3(0.0, 0.15 * scale_h, 0.0), cloth_mat)
-	if is_guard:
-		var siren_mat := _material(Color(1.0, 0.15, 0.15), true)
-		siren_mat.emission_energy_multiplier = 0.5
-		_add_rig_sphere(chest, "ShoulderSiren", 0.042, Vector3(-0.32, 0.40, 0.0), siren_mat)
-		root.set_meta("alarm_mat", siren_mat)
-	elif is_monster:
-		_add_rig_sphere(chest, "MonsterCore", 0.085, Vector3(0.0, 0.16 * scale_h, -0.155), core_mat)
-		for r in range(5):
-			var ry: float = 0.05 + float(r) * 0.065
-			_add_rig_part(chest, "Rib_%d" % r, Vector3(0.50 * width_mul, 0.04, 0.34 * width_mul), Vector3(0.0, ry, 0.0), tooth_mat if r % 2 == 0 else joint_mat)
-	var shoulder_span: float = 0.31 * width_mul
-	_add_rig_sphere(chest, "LeftShoulder", 0.112 * width_mul, Vector3(-shoulder_span, 0.26 * scale_h, 0.0), accent_mat if not is_monster else joint_mat)
-	_add_rig_sphere(chest, "RightShoulder", 0.112 * width_mul, Vector3(shoulder_span, 0.26 * scale_h, 0.0), accent_mat if not is_monster else joint_mat)
-	var neck := Node3D.new()
-	neck.name = "Neck"
-	neck.position = Vector3(0.0, 0.31 * scale_h, -0.02 if is_monster else 0.0)
-	chest.add_child(neck)
-	_add_rig_part(neck, "NeckMesh", Vector3(0.132 * width_mul, 0.135 * scale_h, 0.132 * width_mul), Vector3(0.0, 0.068 * scale_h, 0.0), skin_mat)
-	var head_node := Node3D.new()
-	head_node.name = "Head"
-	head_node.position = Vector3(0.0, 0.13 * scale_h, 0.0)
-	neck.add_child(head_node)
-	var cranium := MeshInstance3D.new()
-	var head_sphere := SphereMesh.new()
-	head_sphere.radius = 0.155 * (1.12 if archetype == "heavy" else 1.0)
-	head_sphere.height = 0.355 * (1.15 if archetype == "tall" else 1.0)
-	cranium.mesh = head_sphere
-	cranium.position = Vector3(0.0, 0.155, 0.0)
-	cranium.material_override = skin_mat
-	head_node.add_child(cranium)
-	if not is_monster:
-		for side in [-1.0, 1.0]:
-			var s: float = float(side)
-			var eye_x: float = s * 0.055
-			var eye_y: float = 0.162
-			var eye_z: float = -0.136
-			_add_rig_sphere(head_node, "EyeBall", 0.028, Vector3(eye_x, eye_y, eye_z), sclera_mat)
-			_add_rig_sphere(head_node, "Iris", 0.0165, Vector3(eye_x, eye_y, eye_z - 0.017), iris_mat)
-			_add_rig_sphere(head_node, "Pupil", 0.0085, Vector3(eye_x, eye_y, eye_z - 0.025), pupil_mat)
-			_add_rig_sphere(head_node, "EyeHighlight", 0.0045, Vector3(eye_x + 0.005, eye_y + 0.005, eye_z - 0.028), highlight_mat)
-			_add_rig_part(head_node, "UpperLid", Vector3(0.056, 0.012, 0.035), Vector3(eye_x, eye_y + 0.022, eye_z - 0.008), lid_mat)
-			_add_rig_part(head_node, "LowerLid", Vector3(0.052, 0.009, 0.030), Vector3(eye_x, eye_y - 0.022, eye_z - 0.008), lid_mat)
-			var brow := _add_rig_part(head_node, "Eyebrow", Vector3(0.062, 0.013, 0.024), Vector3(eye_x, eye_y + 0.036, eye_z - 0.010), brow_mat)
-			brow.rotation.z = -s * 0.08
-		_add_rig_part(head_node, "NoseBridge", Vector3(0.024, 0.045, 0.034), Vector3(0.0, 0.125, -0.152), skin_mat)
-		_add_rig_part(head_node, "MouthLine", Vector3(0.068, 0.010, 0.024), Vector3(0.0, 0.078, -0.144), lip_mat)
-	else:
-		for side in [-1.0, 1.0]:
-			var s: float = float(side)
-			var eye_x: float = s * 0.058
-			var eye_y: float = 0.165
-			var eye_z: float = -0.136
-			_add_rig_sphere(head_node, "MonsterEye", 0.034, Vector3(eye_x, eye_y, eye_z), iris_mat)
-			_add_rig_sphere(head_node, "MonsterPupil", 0.012, Vector3(eye_x, eye_y, eye_z - 0.024), pupil_mat)
-			_add_rig_part(head_node, "MonsterRidge", Vector3(0.075, 0.022, 0.045), Vector3(eye_x, eye_y + 0.035, eye_z - 0.012), joint_mat)
-		_add_rig_part(head_node, "MouthCavity", Vector3(0.185, 0.115, 0.145), Vector3(0.0, 0.082, -0.105), mouth_mat)
-	_build_headgear(head_node, hat_type, accent_color, iris_mat, metal_mat, tooth_mat)
-	var upper_arm_len: float = 0.30 * scale_h * arm_len_mul
-	var forearm_len: float = 0.28 * scale_h * arm_len_mul
-	for side in [-1.0, 1.0]:
-		var s: float = float(side)
-		var side_name: String = "Left" if s < 0.0 else "Right"
-		var arm_pivot := Node3D.new()
-		arm_pivot.name = side_name + "Arm"
-		arm_pivot.position = Vector3(s * shoulder_span, 0.25 * scale_h, 0.0)
-		chest.add_child(arm_pivot)
-		_add_rig_part(arm_pivot, side_name + "UpperArm", Vector3(0.116 * width_mul, upper_arm_len, 0.116 * width_mul), Vector3(0.0, -upper_arm_len * 0.5, 0.0), cloth_mat)
-		_add_rig_sphere(arm_pivot, side_name + "Elbow", 0.070 * width_mul, Vector3(0.0, -upper_arm_len, 0.0), joint_mat)
-		var forearm := Node3D.new()
-		forearm.name = side_name + "Forearm"
-		forearm.position = Vector3(0.0, -upper_arm_len, 0.0)
-		forearm.rotation.x = 0.24 if is_monster else 0.14
-		arm_pivot.add_child(forearm)
-		_add_rig_part(forearm, side_name + "ForearmMesh", Vector3(0.102 * width_mul, forearm_len, 0.102 * width_mul), Vector3(0.0, -forearm_len * 0.5, 0.0), joint_mat if is_guard else skin_mat)
-		var hand := Node3D.new()
-		hand.name = side_name + "Hand"
-		hand.position = Vector3(0.0, -forearm_len, 0.0)
-		forearm.add_child(hand)
-		_add_rig_part(hand, side_name + "HandMesh", Vector3(0.105 * width_mul, 0.11, 0.062), Vector3(0.0, -0.055, 0.0), joint_mat if (is_guard or is_monster) else skin_mat)
-		if is_monster:
-			for cl in range(3):
-				var cx: float = (float(cl) - 1.0) * 0.032
-				var claw := _add_rig_part(hand, "Claw_%d" % cl, Vector3(0.016, 0.14, 0.016), Vector3(cx, -0.14, -0.02), tooth_mat)
-				claw.rotation.x = 0.35
-	var thigh_len: float = 0.42 * scale_h
-	var shin_len: float = 0.42 * scale_h
-	var hip_span: float = 0.118 * width_mul
-	for side in [-1.0, 1.0]:
-		var s: float = float(side)
-		var side_name: String = "Left" if s < 0.0 else "Right"
-		var leg_pivot := Node3D.new()
-		leg_pivot.name = side_name + "Leg"
-		leg_pivot.position = Vector3(s * hip_span, -0.06, 0.0)
-		pelvis.add_child(leg_pivot)
-		_add_rig_part(leg_pivot, side_name + "Thigh", Vector3(0.146 * width_mul, thigh_len, 0.148 * width_mul), Vector3(0.0, -thigh_len * 0.5, 0.0), cloth_mat)
-		_add_rig_sphere(leg_pivot, side_name + "Knee", 0.080 * width_mul, Vector3(0.0, -thigh_len, 0.0), joint_mat)
-		var shin := Node3D.new()
-		shin.name = side_name + "Shin"
-		shin.position = Vector3(0.0, -thigh_len, 0.0)
-		leg_pivot.add_child(shin)
-		_add_rig_part(shin, side_name + "ShinMesh", Vector3(0.124 * width_mul, shin_len, 0.126 * width_mul), Vector3(0.0, -shin_len * 0.5, 0.0), cloth_mat if is_guard else skin_mat)
-		var foot := Node3D.new()
-		foot.name = side_name + "Foot"
-		foot.position = Vector3(0.0, -shin_len, 0.0)
-		shin.add_child(foot)
-		_add_rig_part(foot, side_name + "FootMesh", Vector3(0.132 * width_mul, 0.058, 0.265), Vector3(0.0, -0.036, -0.055), joint_mat)
-	return root
-
-func _build_headgear(
-	head_node: Node3D,
-	hat_type: String,
-	accent_color: Color,
-	eye_mat: StandardMaterial3D,
-	metal_mat: StandardMaterial3D,
-	tooth_mat: StandardMaterial3D
-) -> void:
-	match hat_type:
-		"roofer_rig":
-			var r_helm := _mat_hd(accent_color, "metal_plate", 0.38, 0.55)
-			var dome := _add_rig_sphere(head_node, "RooferCap", 0.158, Vector3(0.0, 0.235, 0.045), r_helm)
-			dome.scale = Vector3(1.0, 0.68, 0.85)
-			_add_rig_part(head_node, "Headlamp", Vector3(0.055, 0.036, 0.035), Vector3(0.0, 0.250, -0.085), _material(Color(1.0, 0.94, 0.68), true))
-		"guard_helmet":
-			var g_helm := _mat_hd(accent_color, "metal_plate", 0.36, 0.72)
-			var dome := _add_rig_sphere(head_node, "GuardDome", 0.160, Vector3(0.0, 0.238, 0.04), g_helm)
-			dome.scale = Vector3(1.0, 0.72, 0.88)
-			_add_rig_part(head_node, "Headlamp", Vector3(0.058, 0.038, 0.038), Vector3(0.0, 0.252, -0.095), _material(Color(1.0, 0.92, 0.55), true))
-		"helmet":
-			var helm_mat := _mat_hd(accent_color, "metal_plate", 0.42, 0.45)
-			var dome := _add_rig_sphere(head_node, "DiggerHelmet", 0.158, Vector3(0.0, 0.236, 0.04), helm_mat)
-			dome.scale = Vector3(1.0, 0.70, 0.88)
-			_add_rig_part(head_node, "Headlamp", Vector3(0.055, 0.036, 0.035), Vector3(0.0, 0.248, -0.092), metal_mat)
-		"ushanka":
-			var fur_mat := _mat_hd(Color(0.68, 0.72, 0.78), "cloth", 0.92, 0.0)
-			_add_rig_part(head_node, "HatTop", Vector3(0.30, 0.11, 0.26), Vector3(0.0, 0.285, 0.03), fur_mat)
-		"visor":
-			_add_rig_part(head_node, "Visor", Vector3(0.22, 0.036, 0.045), Vector3(0.0, 0.205, -0.132), eye_mat)
-		"crown":
-			var crown_mat := _material(Color(1.0, 0.2, 0.3), true)
-			_add_rig_part(head_node, "DevCrown", Vector3(0.24, 0.06, 0.24), Vector3(0.0, 0.31, 0.0), crown_mat)
-		"horns":
-			var horn_mat := _mat_hd(Color(0.18, 0.16, 0.20), "chitin", 0.4, 0.3)
-			for s in [-1.0, 1.0]:
-				var sf: float = float(s)
-				var horn := _add_rig_part(head_node, "Horn", Vector3(0.048, 0.32, 0.048), Vector3(sf * 0.12, 0.33, 0.0), horn_mat)
-				horn.rotation.z = -sf * 0.35
-		"teeth":
-			for s in [-1.0, 1.0]:
-				var sf: float = float(s)
-				var fang := _add_rig_part(head_node, "Fang", Vector3(0.026, 0.072, 0.026), Vector3(sf * 0.075, 0.082, -0.155), tooth_mat)
-				fang.rotation.x = 0.25
+		var splay: float = (0.25 if is_monster else 0.06) + swing * 0.05
+		l_arm.rotation.z = lerp_angle(l_arm.rotation.z, splay, smooth_k)
+		r_arm.rotation.z = lerp_angle(r_arm.rotation.z, -splay, smooth_k)
 
 func _add_rig_part(parent: Node3D, part_name: String, size: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
