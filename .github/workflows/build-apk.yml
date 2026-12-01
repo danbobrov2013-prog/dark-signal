@@ -22,11 +22,15 @@ jobs:
           else
             printf '\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n' >> project.godot
           fi
-          grep -n -A3 'rendering' project.godot
       - name: Import
         run: |
           godot --headless --import > import.txt 2>&1 || true
           tail -5 import.txt
+      - name: Run check
+        run: |
+          timeout 40 godot --headless --quit-after 200 > run.txt 2>&1 || true
+          echo "=== ОШИБКИ ЗАПУСКА ==="
+          grep -n -i -B1 -A4 "error\|failed\|not found\|parse" run.txt | head -80
       - name: Build APK
         run: |
           mkdir -v -p build
