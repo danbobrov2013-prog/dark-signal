@@ -15,6 +15,14 @@ jobs:
           mkdir -p ~/.local/share/godot ~/.config
           cp -r /root/.local/share/godot/export_templates ~/.local/share/godot/
           cp -r /root/.config/godot ~/.config/ || true
+      - name: Enable ETC2 ASTC
+        run: |
+          if grep -q '^\[rendering\]' project.godot; then
+            sed -i '/^\[rendering\]/a textures/vram_compression/import_etc2_astc=true' project.godot
+          else
+            printf '\n[rendering]\n\ntextures/vram_compression/import_etc2_astc=true\n' >> project.godot
+          fi
+          grep -n -A3 'rendering' project.godot
       - name: Import
         run: |
           godot --headless --import > import.txt 2>&1 || true
