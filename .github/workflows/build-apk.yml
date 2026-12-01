@@ -1,121 +1,24 @@
-name: Build Godot 4 Android APK
-
+name: build-apk
 on:
-  workflow_dispatch:
   push:
-    branches: [ "main", "master" ]
+  workflow_dispatch:
 
 jobs:
-  build-android:
+  android:
     runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.7.2
     steps:
-      - name: Checkout project
-        uses: actions/checkout@v4
-
-      - name: Setup JDK 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: "17"
-
-      - name: Install Godot 4.7.2 & Export Templates
+      - uses: actions/checkout@v4
+      - name: Setup
         run: |
-          GODOT_VER="4.7.2"
-          GODOT_TAG="4.7.2-stable"
-          TPL_DIR="$HOME/.local/share/godot/export_templates/${GODOT_VER}.stable"
-
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_linux.x86_64.zip" -O godot.zip
-          unzip -q godot.zip
-          mv Godot_v${GODOT_VER}-stable_linux.x86_64 /usr/local/bin/godot
-          chmod +x /usr/local/bin/godot
-
-          wget -q "https://github.com/godotengine/godot/releases/download/${GODOT_TAG}/Godot_v${GODOT_VER}-stable_export_templates.tpz" -O templates.tpz
-          mkdir -p "$TPL_DIR" tmp_tpl
-          unzip -q templates.tpz -d tmp_tpl
-          find tmp_tpl -type f -exec cp -f {} "$TPL_DIR/" \;
-          rm -rf godot.zip templates.tpz tmp_tpl
-
-      - name: Accept SDK licenses & build APK
+          mkdir -v -p ~/.local/share/godot/export_templates/
+          mv /root/.local/share/godot/export_templates/${GODOT_VERSION}.stable ~/.local/share/godot/export_templates/${GODOT_VERSION}.stable
+      - name: Build APK
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
-          export ANDROID_SDK_ROOT="$ANDROID_HOME"
-          yes | sdkmanager --sdk_root="$ANDROID_HOME" --licenses >/dev/null 2>&1 || true
-
-          mkdir -p ~/.android
-          keytool -genkeypair -v \
-            -keystore ~/.android/debug.keystore \
-            -alias androiddebugkey \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=Android Debug,O=Android,C=US" \
-            -storepass android \
-            -keypass android
-
-          cat << 'EOF' > main.tscn
-          [gd_scene load_steps=2 format=3]
-
-          [ext_resource type="Script" path="res://main.gd" id="1_main"]
-
-          [node name="Main" type="Node3D"]
-          script = ExtResource("1_main")
-          EOF
-
-          mkdir -p build
-          cat << 'EOF' > export_presets.cfg
-          [preset.0]
-
-          name="Android"
-          platform="Android"
-          runnable=true
-          dedicated_server=false
-          custom_features=""
-          export_filter="all_resources"
-          include_filter=""
-          exclude_filter=""
-          export_path="build/dark_signal.apk"
-          encryption_include_filters=""
-          encryption_exclude_filters=""
-          encrypt_pck=false
-          encrypt_directory=false
-
-          [preset.0.options]
-
-          custom_template/debug=""
-          custom_template/release=""
-          application/icon="res://icon.png"
-          application/adaptive_icon_foreground="res://icon.png"
-          application/adaptive_icon_background="res://icon.png"
-          gradlew_use_gradle_wrapper=true
-          gradle_build/use_gradle_build=false
-          package/unique_name="com.example.darksignal"
-          package/name="DARK SIGNAL"
-          package/signed=true
-          package/app_category=0
-          package/retain_data_on_uninstall=false
-          package/exclude_from_recents=false
-          package/show_in_app_launcher=true
-          version/code=3
-          version/name="3.3.1"
-          architectures/arm64-v8a=true
-          architectures/armeabi-v7a=false
-          architectures/x86_64=false
-          architectures/x86=false
-          screen/orientation=0
-          screen/immersive_mode=true
-          screen/support_small=true
-          screen/support_normal=true
-          screen/support_large=true
-          screen/support_xlarge=true
-          xr_features/xr_mode=0
-          permissions/internet=false
-          EOF
-
-          godot --headless --path . --import || true
-          godot --headless --path . --export-debug "Android" build/dark_signal.apk
-
-      - name: Upload APK Artifact
-        uses: actions/upload-artifact@v4
+          mkdir -v -p build
+          godot --headless --verbose --export-debug "Android" build/game.apk
+      - uses: actions/upload-artifact@v4
         with:
-          name: dark-signal-android-apk
-          path: build/dark_signal.apk
+          name: game-apk
+          path: build/game.apk
