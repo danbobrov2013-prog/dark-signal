@@ -14,7 +14,6 @@ var pitch := -0.22
 var move_input := Vector2.ZERO
 var look_touch := -1
 var move_touch := -1
-var look_origin := Vector2.ZERO
 var objective_nodes: Array[Node3D] = []
 var objectives_done := 0
 var started := false
@@ -251,8 +250,8 @@ func _build_ui() -> void:
 	hud_layer.add_child(status_label)
 	var interact := Button.new()
 	interact.text = "ВЗАИМОДЕЙСТВИЕ"
-	interact.position = Vector2(-230, -94)
 	interact.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	interact.position = Vector2(-230, -94)
 	interact.custom_minimum_size = Vector2(205, 66)
 	interact.pressed.connect(_try_interact)
 	hud_layer.add_child(interact)
@@ -334,6 +333,8 @@ func _update_objective_hint() -> void:
 		nearest = minf(nearest, player.global_position.distance_to(marker.global_position))
 	if nearest < 3.2:
 		status_label.text = "Рядом сигнал бедствия — нажмите ВЗАИМОДЕЙСТВИЕ"
+	elif status_label.text.begins_with("Рядом сигнал"):
+		status_label.text = "Операция: найдите три синих сигнала"
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not started:
@@ -362,9 +363,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			touch_look_last = event.position
 			yaw -= delta.x * LOOK_SPEED
 			pitch = clampf(pitch - delta.y * LOOK_SPEED, -0.65, 0.2)
-	elif event is InputEventKey and event.pressed:
-		if event.keycode == KEY_W: move_input.y = -1
-		if event.keycode == KEY_S: move_input.y = 1
-		if event.keycode == KEY_A: move_input.x = -1
-		if event.keycode == KEY_D: move_input.x = 1
-		if event.keycode == KEY_E: _try_interact()
+	elif event is InputEventKey:
+		if event.pressed and event.keycode == KEY_E:
+			_try_interact()
+		if event.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]:
+			var horizontal := float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
+			var vertical := float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
+			move_input = Vector2(horizontal, vertical)
