@@ -10,6 +10,7 @@ const OBJECTIVE_COUNT := 3
 
 var player: CharacterBody3D
 var camera: Camera3D
+var flashlight: SpotLight3D
 var yaw := 0.0
 var pitch := -0.22
 var move_input := Vector2.ZERO
@@ -234,6 +235,15 @@ func _build_player() -> void:
 	add_child(camera)
 	camera.global_position = Vector3(0, 4, 11)
 	camera.look_at(player.global_position + Vector3.UP * 1.5)
+	flashlight = SpotLight3D.new()
+	flashlight.name = "OperatorFlashlight"
+	flashlight.position = Vector3(0.18, -0.12, -0.28)
+	flashlight.light_color = Color(0.72, 0.84, 1.0)
+	flashlight.light_energy = 2.6
+	flashlight.spot_range = 24.0
+	flashlight.spot_angle = 34.0
+	flashlight.shadow_enabled = false
+	camera.add_child(flashlight)
 
 func _build_ui() -> void:
 	menu_layer = CanvasLayer.new()
@@ -281,6 +291,13 @@ func _build_ui() -> void:
 	sprint_button.button_down.connect(_set_sprinting.bind(true))
 	sprint_button.button_up.connect(_set_sprinting.bind(false))
 	hud_layer.add_child(sprint_button)
+	var light_button := Button.new()
+	light_button.text = "ФОНАРЬ: ВКЛ"
+	light_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	light_button.position = Vector2(-590, -94)
+	light_button.custom_minimum_size = Vector2(160, 66)
+	light_button.pressed.connect(_toggle_flashlight)
+	hud_layer.add_child(light_button)
 	hud_layer.visible = false
 
 func _show_menu() -> void:
@@ -325,6 +342,15 @@ func _start_game() -> void:
 	hud_layer.visible = true
 	status_label.text = "Операция: найдите три синих сигнала"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _toggle_flashlight() -> void:
+	if flashlight == null:
+		return
+	flashlight.visible = not flashlight.visible
+	for child in hud_layer.get_children():
+		if child is Button and child.text.begins_with("ФОНАРЬ"):
+			child.text = "ФОНАРЬ: ВКЛ" if flashlight.visible else "ФОНАРЬ: ВЫКЛ"
+			break
 
 func _set_sprinting(value: bool) -> void:
 	sprinting = value
@@ -394,6 +420,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		if event.pressed and event.keycode == KEY_E:
 			_try_interact()
+		if event.pressed and event.keycode == KEY_F:
+			_toggle_flashlight()
 		if event.keycode in [KEY_W, KEY_A, KEY_S, KEY_D]:
 			var horizontal := float(Input.is_key_pressed(KEY_D)) - float(Input.is_key_pressed(KEY_A))
 			var vertical := float(Input.is_key_pressed(KEY_S)) - float(Input.is_key_pressed(KEY_W))
