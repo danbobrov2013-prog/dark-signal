@@ -3,6 +3,7 @@ extends Node3D
 ## Procedural third-person Android action prototype.
 
 const PLAYER_SPEED := 5.2
+const SPRINT_SPEED := 8.0
 const LOOK_SPEED := 0.004
 const CITY_RADIUS := 4
 const OBJECTIVE_COUNT := 3
@@ -12,6 +13,9 @@ var camera: Camera3D
 var yaw := 0.0
 var pitch := -0.22
 var move_input := Vector2.ZERO
+var stamina := 100.0
+var sprinting := false
+var stamina_label: Label
 var look_touch := -1
 var move_touch := -1
 var objective_nodes: Array[Node3D] = []
@@ -50,8 +54,18 @@ func _physics_process(delta: float) -> void:
 	direction = basis * Vector3(move_input.x, 0.0, move_input.y)
 	if direction.length_squared() > 1.0:
 		direction = direction.normalized()
-	player.velocity.x = move_toward(player.velocity.x, direction.x * PLAYER_SPEED, 18.0 * delta)
-	player.velocity.z = move_toward(player.velocity.z, direction.z * PLAYER_SPEED, 18.0 * delta)
+	var current_speed := PLAYER_SPEED
+	if sprinting and stamina > 0.0 and direction.length_squared() > 0.01:
+		current_speed = SPRINT_SPEED
+		stamina = maxf(0.0, stamina - 28.0 * delta)
+	else:
+		stamina = minf(100.0, stamina + 18.0 * delta)
+	if stamina <= 0.0:
+		sprinting = false
+	if stamina_label != null:
+		stamina_label.text = "ВЫНОСЛИВОСТЬ: %d%%" % int(stamina)
+	player.velocity.x = move_toward(player.velocity.x, direction.x * current_speed, 18.0 * delta)
+	player.velocity.z = move_toward(player.velocity.z, direction.z * current_speed, 18.0 * delta)
 	if not player.is_on_floor():
 		player.velocity.y -= 22.0 * delta
 	else:
@@ -243,6 +257,9 @@ func _build_ui() -> void:
 	mission_label = Label.new()
 	mission_label.text = "СИГНАЛЫ: 0 / 3"
 	row.add_child(mission_label)
+	stamina_label = Label.new()
+	stamina_label.text = "ВЫНОСЛИВОСТЬ: 100%"
+	row.add_child(stamina_label)
 	status_label = Label.new()
 	status_label.text = "Найдите три сигнала бедствия"
 	status_label.position = Vector2(24, 88)
@@ -256,6 +273,14 @@ func _build_ui() -> void:
 	interact.pressed.connect(_try_interact)
 	hud_layer.add_child(interact)
 	interact_button = interact
+	var sprint_button := Button.new()
+	sprint_button.text = "БЕГ"
+	sprint_button.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	sprint_button.position = Vector2(-410, -94)
+	sprint_button.custom_minimum_size = Vector2(160, 66)
+	sprint_button.button_down.connect(_set_sprinting.bind(true))
+	sprint_button.button_up.connect(_set_sprinting.bind(false))
+	hud_layer.add_child(sprint_button)
 	hud_layer.visible = false
 
 func _show_menu() -> void:
@@ -300,6 +325,9 @@ func _start_game() -> void:
 	hud_layer.visible = true
 	status_label.text = "Операция: найдите три синих сигнала"
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+func _set_sprinting(value: bool) -> void:
+	sprinting = value
 
 func _try_interact() -> void:
 	if not started:
