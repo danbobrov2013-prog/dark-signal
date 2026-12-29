@@ -16,17 +16,33 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Install Android export requirements
+        run: |
+          apt-get update
+          apt-get install -y fontconfig
+          SDKMANAGER="$(find / -type f -name sdkmanager 2>/dev/null | head -n 1)"
+          test -n "$SDKMANAGER"
+          SDK_ROOT="$(dirname "$(dirname "$(dirname "$SDKMANAGER")")")"
+          yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "build-tools;36.1.0" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+
       - name: Configure Godot export templates
         run: |
           mkdir -p ~/.local/share/godot ~/.config
           cp -r /root/.local/share/godot/export_templates ~/.local/share/godot/
           cp -r /root/.config/godot ~/.config/ || true
+          mkdir -p ~/.config/godot
+          printf '\n[editor]\nexport/android/android_sdk_path="%s"\nexport/android/java_sdk_path="/usr/lib/jvm/java-17-openjdk-amd64"\n' "$ANDROID_HOME" >> ~/.config/godot/editor_settings-4.tres
 
       - name: Import project
         run: godot --headless --editor --import --quit
 
       - name: Validate project startup
-        run: timeout 45 godot --headless --path . --quit-after 240
+        run: |
+          godot --headless --editor --path . --quit --check-only
+          timeout 45 godot --headless --path . --quit-after 240
 
       - name: Export Android APK
         run: |
