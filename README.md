@@ -1,21 +1,34 @@
 # BLACKOUT
 
-**A ZENX Technologies game prototype**
+**ZENX Technologies · Android action prototype**
 
-BLACKOUT is a third-person action/adventure prototype set in Northbridge, a city after a widespread infrastructure failure. The first playable milestone focuses on exploration, mobile movement, and rescue-signal objectives.
+BLACKOUT is a third-person action/adventure prototype set in Northbridge after a city-wide infrastructure failure.
 
-## Current prototype
-- Procedurally generated night-time city blocks, roads, windows, street lighting and abandoned vehicles.
-- Third-person player controller with touch movement and camera-look zones.
-- On-screen interaction control.
-- Three world objectives and a simple mission-completion state.
-- Android landscape export preset.
+## Current playable milestone
+- Procedurally generated night-time city, roads, buildings, lit windows, streetlights and abandoned vehicles.
+- Third-person character controller and follow camera.
+- Three rescue-signal objectives with proximity interaction.
+- Landscape mobile layout and Android export preset.
+- BLACKOUT app icon and automated GitHub Actions APK build.
 
-## Open in Godot
-Use Godot 4.7 or a compatible 4.x build with the Mobile renderer. Import this repository as a project and run `main.tscn`.
+## Controls
+- **Left side:** drag to move the character.
+- **Right side:** drag to rotate the camera.
+- **Interaction button:** activate a rescue signal when close to it.
+- **Keyboard testing:** WASD to move, E to interact.
 
-## Android
-Install the matching Godot export templates and Android export dependencies, then export using the **Android** preset. GitHub Actions also contains an Android build workflow; check its run logs and artifact after each push.
+## Run in Godot
+Open this folder in Godot 4.7.x and run `main.tscn`. The project uses the Mobile renderer.
 
-## Scope
-This is an early playable foundation, not a finished realistic-graphics game. Multiplayer, character animation, authored assets, audio, save data and online services are later milestones.
+## Android APK
+The GitHub Actions workflow builds an Android APK after pushes. Open the repository's **Actions** tab, select the latest **BLACKOUT Android Build** run, and download the `BLACKOUT-Android` artifact after the run succeeds.
+
+For local export, install the matching Godot export templates and Android export dependencies, then select the **Android** preset.
+
+## Roadmap
+1. Stabilize the Android prototype and validate device performance.
+2. Replace placeholder geometry with authored 3D assets and character animations.
+3. Add mission scripting, NPC survivors, sound and save data.
+4. Develop the separate multiplayer mode only after the single-player foundation is stable.
+
+This is an early playable prototype, not a finished game. Multiplayer services and production-quality assets are not implemented yet.
