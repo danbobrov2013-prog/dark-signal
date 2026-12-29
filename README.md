@@ -18,7 +18,7 @@ BLACKOUT is a third-person action/adventure prototype set in Northbridge after a
 - **Keyboard testing:** WASD to move, E to interact.
 
 ## Run in Godot
-Open this folder in Godot 4.7.x and run `main.tscn`. The project uses the Mobile renderer.
+Open this folder in Godot 4.8.x and run `main.tscn`. The project uses the Mobile renderer.
 
 ## Android APK
 The GitHub Actions workflow builds an Android APK after pushes. Open the repository's **Actions** tab, select the latest **BLACKOUT Android Build** run, and download the `BLACKOUT-Android` artifact after the run succeeds.
