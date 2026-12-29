@@ -23,8 +23,8 @@ var objectives_done := 0
 var started := false
 var mission_label: Label
 var status_label: Label
-var menu_layer: Control
-var hud_layer: Control
+var menu_layer: CanvasLayer
+var hud_layer: CanvasLayer
 var joystick_origin := Vector2.ZERO
 var joystick_vector := Vector2.ZERO
 var touch_look_last := Vector2.ZERO
@@ -387,10 +387,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			joystick_vector = (event.position - joystick_origin).limit_length(85.0) / 85.0
 			move_input = Vector2(joystick_vector.x, joystick_vector.y)
 		elif event.index == look_touch:
-			var delta := event.position - touch_look_last
+			var look_delta: Vector2 = event.position - touch_look_last
 			touch_look_last = event.position
-			yaw -= delta.x * LOOK_SPEED
-			pitch = clampf(pitch - delta.y * LOOK_SPEED, -0.65, 0.2)
+			yaw -= look_delta.x * LOOK_SPEED
+			pitch = clampf(pitch - look_delta.y * LOOK_SPEED, -0.65, 0.2)
 	elif event is InputEventKey:
 		if event.pressed and event.keycode == KEY_E:
 			_try_interact()
